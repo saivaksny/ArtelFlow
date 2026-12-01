@@ -1,0 +1,32 @@
+[project]
+name = "yandex-tracker"
+version = "0.1.0"
+description = "ArtelFlow MCP adapter for Yandex Tracker (optional)."
+requires-python = ">=3.11"
+dependencies = [
+  "git-context",
+  "mcp>=1.27.2,<2.0",
+  "requests>=2.32.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
+
+[project.scripts]
+yandex-tracker = "yandex_tracker_mcp.cli:main"
+yandex-tracker-server = "yandex_tracker_mcp.server:main"
+
+[tool.uv.sources]
+git-context = { path = "../git-context", editable = true }
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,86 @@
+# Формат доски и карточки
+
+Как git-context хранит задачи в workspace. Карточки пишет и читает MCP; руками файл правят только при восстановлении — например, по рецепту конфликта в `core/workflows/sync-workspace.md` — и проверяют `git-context check-cards`.
+
+- Зависит от: `core/catalogs/task-catalog.yaml` — поля, значения, статусы и переходы, типы связей.
+- Используется в: `src/git_context_mcp/git_tasks/` (`format.py` — разбор и запись, `check.py` — проверка).
+
+## Доска
+
+```text
+boards/<BOARD>/
+  _meta.yaml      ключ доски, спринты, счётчик номеров
+  dashboard.md    доска в Obsidian (Dataview)
+  tasks/<BOARD>-<N>.md
+```
+
+```yaml
+board: MAIN
+current_sprint: null        # имя из sprints или null — бэклог
+next_task_number: 1         # подсказка; номер новой задачи не ниже наибольшего на доске + 1
+sprints:
+  - name: Спринт 1
+    status: active
+statuses: [open, in_progress, need_info, closed]
+```
+
+Ключ задачи — `<BOARD>-<N>`, файл — `tasks/<BOARD>-<N>.md`. Номер не переиспользуется.
+
+## Карточка
+
+Frontmatter — поля, тело — секции `##` в фиксированном порядке. Пустая секция остаётся заголовком.
+
+```markdown
+---
+key: MAIN-2
+board: MAIN
+title: Сверстать список заказов
+status: open
+priority: normal
+sprint: null
+assignee: null              # id из domains/project/team.md workspace
+role: frontend-разработчик
+observers: []
+components: []
+tags: []
+created_at: '2026-11-28'
+updated_at: '2026-11-28'
+resolution: null
+---
+
+## Связи
+
+- [[MAIN-1]] depends on — нужен контракт (read: required)
+
+## Контекстные файлы
+
+- [[domains/backend/INDEX.md]] — текущий API
+
+## Описание
+
+## Контекст
+
+## Ожидаемый результат
+
+## Критерии приёмки
+
+## Вне scope
+
+## Ограничения
+
+## Итог
+
+## Комментарии
+
+- 2026-11-28: Начал с полей заказа.
+```
+
+## Связи
+
+Строка `- [[<KEY>]] <тип> — <причина> (read: <policy>)`. Типы — `links` в `task-catalog.yaml` (`depends on`, `is dependent by`, `relates`, `duplicates`, `revises`, `continues`); `read` — `required`, `optional`, `not_needed`. Связь пишется в одной карточке; обратную сторону `context.build` вычисляет сам (`incoming_links`).
+
+## Риски путаницы
+
+- `## Контекстные файлы` — пути в workspace, а не ключи задач; файлы `core/` туда не входят.
+- `next_task_number` — не источник номера: после merge он может отстать, MCP берёт наибольший номер на доске.
+- `resolution` ставит MCP: `fixed` при закрытии, `null` при переоткрытии.

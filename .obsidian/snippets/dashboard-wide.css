@@ -1,0 +1,26 @@
+/* Full-width layout for dashboard pages.
+   Activate: cssclasses: [dashboard-wide] in frontmatter. */
+
+/* 1. Override the CSS variable most themes use for line width */
+.dashboard-wide {
+  --file-line-width: 100%;
+}
+
+/* 2. Reading mode */
+.dashboard-wide .markdown-preview-sizer {
+  max-width: unset !important;
+  width: 100% !important;
+}
+
+/* 3. Live preview / source mode */
+.dashboard-wide .cm-sizer,
+.dashboard-wide .cm-contentContainer {
+  max-width: unset !important;
+  width: 100% !important;
+}
+
+/* 4. DataviewJS block container itself */
+.dashboard-wide .block-language-dataviewjs {
+  max-width: unset !important;
+  width: 100% !important;
+}

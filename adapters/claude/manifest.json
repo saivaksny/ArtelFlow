@@ -1,0 +1,187 @@
+{
+  "plugin": {
+    "name": "artelflow",
+    "description": "ArtelFlow: правила, скилы, субагенты и MCP git-context для командной работы с агентами."
+  },
+  "marketplace": "artelflow",
+  "skills": {
+    "build-context": {
+      "source": "workflows/build-context.md"
+    },
+    "create-task": {
+      "source": "workflows/create-task.md",
+      "files": [
+        "catalogs/task-fields.md"
+      ]
+    },
+    "lineage": {
+      "source": "workflows/lineage.md"
+    },
+    "sync-workspace": {
+      "source": "workflows/sync-workspace.md"
+    },
+    "record-error": {
+      "source": "workflows/record-error.md"
+    },
+    "task-lifecycle": {
+      "source": "workflows/task-lifecycle.md",
+      "files": [
+        "catalogs/knowledge.md"
+      ]
+    },
+    "task-links": {
+      "source": "workflows/task-links.md"
+    },
+    "work-in-branch": {
+      "source": "workflows/work-in-branch.md"
+    },
+    "writing-for-agents": {
+      "source": "workflows/writing-for-agents.md"
+    },
+    "writing-for-people": {
+      "source": "workflows/writing-for-people.md"
+    },
+    "audit-knowledge": {
+      "source": "workflows/audit-knowledge.md",
+      "frontmatter": {
+        "disable-model-invocation": true
+      }
+    },
+    "stance-diagnost": {
+      "source": "stances/diagnost.md",
+      "append": {
+        "source": "stances/README.md",
+        "sections": [
+          "Вход: тип реплики",
+          "Тезисы",
+          "Стартовая стойка",
+          "Объявление и смена"
+        ]
+      }
+    },
+    "stance-designer": {
+      "source": "stances/designer.md",
+      "append": {
+        "source": "stances/README.md",
+        "sections": [
+          "Вход: тип реплики",
+          "Тезисы",
+          "Стартовая стойка",
+          "Объявление и смена"
+        ]
+      }
+    },
+    "stance-opponent": {
+      "source": "stances/opponent.md",
+      "append": {
+        "source": "stances/README.md",
+        "sections": [
+          "Вход: тип реплики",
+          "Тезисы",
+          "Стартовая стойка",
+          "Объявление и смена"
+        ]
+      }
+    },
+    "stance-executor": {
+      "source": "stances/executor.md",
+      "append": {
+        "source": "stances/README.md",
+        "sections": [
+          "Вход: тип реплики",
+          "Тезисы",
+          "Стартовая стойка",
+          "Объявление и смена"
+        ]
+      }
+    },
+    "study-project": {
+      "source": "workflows/study-project.md",
+      "files": [
+        "catalogs/knowledge.md"
+      ]
+    },
+    "choose-role": {
+      "source": "roles/INDEX.md"
+    }
+  },
+  "agents": {
+    "reviewer": {
+      "source": "agents/reviewer.md",
+      "frontmatter": {
+        "disallowedTools": "Write, Edit"
+      }
+    },
+    "audit-checker": {
+      "source": "agents/audit-checker.md",
+      "frontmatter": {
+        "disallowedTools": "Write, Edit"
+      }
+    },
+    "audit-consumer": {
+      "source": "agents/audit-consumer.md",
+      "frontmatter": {
+        "disallowedTools": "Write, Edit"
+      }
+    },
+    "audit-executor": {
+      "source": "agents/audit-executor.md",
+      "frontmatter": {
+        "disallowedTools": "Write, Edit"
+      }
+    }
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "script": "adapters/claude/hooks/session_start.py",
+        "as": "hooks/session_start.py",
+        "with": [
+          "core/checks/risk.py"
+        ]
+      }
+    ]
+  },
+  "bundle": [
+    {
+      "from": "core",
+      "to": "core",
+      "include": [
+        "AGENTS.md",
+        "roles/*.md",
+        "catalogs/*"
+      ]
+    },
+    {
+      "from": "mcp/git-context",
+      "to": "mcp/git-context",
+      "include": [
+        "pyproject.toml",
+        "uv.lock",
+        "src/**/*.py"
+      ]
+    }
+  ],
+  "mcp": {
+    "git-context": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--frozen",
+        "--directory",
+        "${CLAUDE_PLUGIN_ROOT}/mcp/git-context",
+        "git-context-server"
+      ],
+      "env": {
+        "UV_PROJECT_ENVIRONMENT": "${CLAUDE_PLUGIN_DATA}/venv"
+      }
+    }
+  },
+  "replace": {
+    "новый субагент с чистым контекстом и одной фразой «Прочитай\n   `core/agents/reviewer.md` и выполни. PR": "субагент `reviewer` с чистым контекстом и одной фразой «PR",
+    "«Прочитай `core/agents/<агент>.md` и выполни. Область": "«Область",
+    "в общей форме из `README.md`": "в форме из раздела «Тезисы»",
+    "Определи стартовую стойку по `../stances/README.md`.": "Определи стартовую стойку и вызови её скил."
+  }
+}

@@ -1,0 +1,9 @@
+board: MAIN
+current_sprint: null
+next_task_number: 1
+sprints: []
+statuses:
+  - open
+  - in_progress
+  - need_info
+  - closed

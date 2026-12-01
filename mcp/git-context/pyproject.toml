@@ -1,0 +1,28 @@
+[project]
+name = "git-context"
+version = "0.1.0"
+description = "ArtelFlow MCP: git task boards and task context from the team workspace."
+requires-python = ">=3.11"
+dependencies = [
+  "mcp>=1.27.2,<2.0",
+  "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
+
+[project.scripts]
+git-context = "git_context_mcp.cli:main"
+git-context-server = "git_context_mcp.server:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

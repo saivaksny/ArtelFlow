@@ -1,0 +1,161 @@
+version: 2
+status: active
+purpose: "Схема git-задачи (boards/<BOARD>/tasks/<KEY>.md): поля, значения, статусы и связи."
+
+usage_rules:
+  - "Это схема для MCP: поля, допустимые значения, статусы, переходы, связи. Как заполнять поля — core/catalogs/task-fields.md; какую роль выбрать — core/roles/INDEX.md."
+  - "Здесь схема, одна для всех проектов. Данные проекта — в его workspace: команда — domains/project/team.md, компоненты и теги — domains/project/values.yaml, спринты — boards/<BOARD>/_meta.yaml. MCP отклоняет значения вне них."
+  - "task.prepare и task.create без board берут единственную доску workspace, а при нескольких — ту, у которой в _meta.yaml стоит default: true. Инструменты с ключом задачи берут доску из префикса ключа."
+
+board:
+  meta_ref: "boards/<BOARD>/_meta.yaml"
+  note: "Доска — папка boards/<KEY>/ в workspace. Текущий спринт и список спринтов — в _meta.yaml доски. Статусы и переходы — status_workflow ниже, одни для всех досок."
+
+status_workflow:
+  purpose: "Правила смены статуса git-задачи."
+  field: "status"
+  tool: "task.set_status(key, target)"
+  workflow_reference: "core/workflows/task-lifecycle.md"
+  note: "Агент нативно ведёт статус по событиям lifecycle через task.set_status; закрытие предлагает пользователю."
+  statuses:
+    - key: "open"
+      usage: "Задача ещё не взята в работу или в начальном состоянии."
+    - key: "in_progress"
+      usage: "Задача взята в работу."
+    - key: "need_info"
+      usage: "Работа заблокирована нехваткой информации."
+    - key: "closed"
+      usage: "Работа завершена или задача больше не требует действий. Проставляет resolution=fixed."
+  transitions:
+    open: ["in_progress", "need_info", "closed"]
+    in_progress: ["need_info", "closed", "open"]
+    need_info: ["in_progress", "open", "closed"]
+    closed: ["open"]   # reopen, очищает resolution
+
+fields:
+  board:
+    kind: text
+    required: true
+    source: "boards/<BOARD>/ в workspace"
+
+  sprint:
+    kind: sprint
+    required: false
+    source: "boards/<BOARD>/_meta.yaml"
+
+  title:
+    kind: text
+    required: true
+
+  description:
+    kind: markdown
+    required: true
+
+  status:
+    kind: enum
+    required: false
+
+  priority:
+    kind: enum
+    required: false
+    default: "normal"
+    allowed_values:
+      - value: "low"
+      - value: "normal"
+      - value: "high"
+
+  assignee:
+    kind: text
+    required: false
+    source: "domains/project/team.md в workspace"
+
+  observers:
+    kind: text_list
+    required: false
+    source: "domains/project/team.md в workspace"
+
+  role:
+    kind: enum
+    required: true
+    allowed_values:
+      - value: "agile-агент"
+        contract: "roles/agile-agent.md"
+      - value: "backend-разработчик"
+        contract: "roles/backend-agent.md"
+      - value: "frontend-разработчик"
+        contract: "roles/frontend-agent.md"
+      - value: "devops-инженер"
+        contract: "roles/devops-agent.md"
+      - value: "аналитик"
+        contract: "roles/analyst-agent.md"
+      - value: "ml-инженер"
+        contract: "roles/ml-agent.md"
+      - value: "дизайнер"
+        contract: "roles/designer-agent.md"
+
+  components:
+    kind: enum_list
+    required: false
+    values_ref: "domains/project/values.yaml в workspace"
+    note: "Допустимые значения и описания — в values.yaml проекта (components). MCP отклоняет components вне списка."
+
+  tags:
+    kind: enum_list
+    required: false
+    values_ref: "domains/project/values.yaml в workspace"
+    note: "Пиши подходящие тематические value (англ. ключи) отдельными элементами списка tags; если подходящей темы нет, оставь список пустым. Исторические теги стадии и типа работы не назначай. MCP отклоняет tags вне списка."
+
+  links:
+    kind: task_relation_list
+    required: false
+    workflow_reference: "core/workflows/task-links.md"
+    storage: "body section: ## Связи"
+    draft_field: "links"
+    tool: "task.link(source_key, target_key, relation, reason, read_policy)"
+    item_schema:
+      to: "Целевая задача как [[KEY]] (wikilink для графа Obsidian)."
+      type: "Одно из allowed_relations[].value."
+      reason: "Коротко зачем связь нужна."
+      read_policy: "required | optional | not_needed. По умолчанию optional."
+    allowed_relations:
+      - value: "depends on"
+        meaning: "Текущую задачу нельзя выполнить до завершения связанной."
+      - value: "is dependent by"
+        meaning: "Текущая задача блокирует связанную."
+      - value: "relates"
+        meaning: "Смысловая связь без строгой зависимости."
+      - value: "duplicates"
+        meaning: "Текущая задача повторяет другую."
+      - value: "revises"
+        meaning: "Текущая задача пересматривает решение связанной: тезис из её Итога больше не действует или меняется."
+      - value: "continues"
+        meaning: "Текущая задача продолжает или развивает решение связанной, сохраняя его основание."
+
+  context_files:
+    kind: knowledge_path_list
+    required: false
+    storage: "body section: ## Контекстные файлы"
+    draft_field: "context_files"
+
+  acceptance_criteria:
+    kind: markdown_list
+    required: false
+
+  constraints:
+    kind: markdown_list
+    required: false
+
+  context:
+    kind: markdown
+    required: false
+
+  non_goals:
+    kind: markdown_list
+    required: false
+
+  comments:
+    kind: markdown_list
+    required: false
+
+open_questions:
+  - "Нет."

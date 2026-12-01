@@ -1,0 +1,15 @@
+# Obsidian: личное состояние окон и кэш; общая конфигурация трекается
+.obsidian/*
+!.obsidian/app.json
+!.obsidian/appearance.json
+!.obsidian/community-plugins.json
+!.obsidian/snippets/
+!.obsidian/plugins/
+.obsidian/plugins/*/*
+!.obsidian/plugins/*/data.json
+
+# Производный индекс задач: пересобирается, не коммитится
+.index/
+
+# Секреты в workspace не хранятся
+.env

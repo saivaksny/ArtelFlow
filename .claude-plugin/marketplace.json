@@ -1,0 +1,13 @@
+{
+  "name": "artelflow",
+  "owner": {
+    "name": "artelflow"
+  },
+  "plugins": [
+    {
+      "name": "artelflow",
+      "source": "./adapters/claude/plugin",
+      "description": "ArtelFlow: правила, скилы, субагенты и MCP git-context для командной работы с агентами."
+    }
+  ]
+}

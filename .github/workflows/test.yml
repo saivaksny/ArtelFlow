@@ -1,0 +1,25 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      - name: Плагин Claude собирается
+        run: uv run --no-project adapters/claude/build.py
+      - name: MCP git-context
+        run: uv run --frozen --directory mcp/git-context --extra dev pytest -q
+      - name: Проверки, адаптеры и установка
+        run: uv run --frozen --directory mcp/git-context --extra dev pytest -q ../../adapters/tests ../../setup/tests
+      - name: MCP трекера
+        run: uv run --frozen --directory mcp/yandex-tracker --extra dev pytest -q

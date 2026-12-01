@@ -1,0 +1,38 @@
+name: Check
+
+# Проверка карточек досок и знаний (ссылки, ресурсы). Ядро ArtelFlow берётся из
+# репозитория в переменной ARTELFLOW_REPO (owner/name), а если её нет — из этого же
+# репозитория. Для приватного ArtelFlow нужен секрет ARTELFLOW_TOKEN с правом чтения.
+
+on:
+  push:
+    paths:
+      - "boards/**"
+      - "domains/**"
+  pull_request:
+    paths:
+      - "boards/**"
+      - "domains/**"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        if: ${{ vars.ARTELFLOW_REPO != '' }}
+        with:
+          repository: ${{ vars.ARTELFLOW_REPO }}
+          token: ${{ secrets.ARTELFLOW_TOKEN || github.token }}
+          path: .artelflow
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Карточки и знания
+        run: |
+          root=.
+          [ -d .artelflow ] && root=.artelflow
+          pip install --quiet "$root/mcp/git-context"
+          if [ -d boards ]; then git-context check-cards --all --workspace . --core "$root/core"; fi
+          git-context check-knowledge --workspace .
