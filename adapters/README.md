@@ -4,7 +4,7 @@
 
 | Папка | Платформа | Как запускать |
 |---|---|---|
-| `claude/` | Claude Code | плагин из `.claude-plugin/marketplace.json`; перед установкой — сборка `build.py` в `plugin/`, в git её нет; права — `permissions.py` |
+| `claude/` | Claude Code | перед установкой — сборка `build.py`: плагин в `plugin/` и `.claude-plugin/marketplace.json` в корне, в git их нет; права — `permissions.py` |
 | `codex/` | Codex CLI | `uv run --no-project adapters/codex/install.py <проект>`; после обновления ArtelFlow — повторить |
 | `git/` | любой агент и люди | `uv run --no-project adapters/git/install.py <workspace>` — pre-commit с проверкой карточек |
 

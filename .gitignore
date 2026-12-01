@@ -17,8 +17,9 @@ __pycache__/
 !/.obsidian/plugins/*/data.json
 /dev/
 
-# Плагин Claude собирается при установке: adapters/claude/build.py
+# Плагин Claude и его marketplace собираются при установке: adapters/claude/build.py
 /adapters/claude/plugin/
+/.claude-plugin/
 
 # Буфер ошибок: дословные куски сессий, в публичный репозиторий не идёт
 /errors/
