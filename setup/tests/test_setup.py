@@ -178,3 +178,26 @@ def test_init_merges_existing_obsidian_vault(tmp_path: Path) -> None:
     assert "дополнены настройки Obsidian" in out.stdout
     skipped = next(line for line in out.stdout.splitlines() if line.startswith("уже были"))
     assert ".gitignore" in skipped and ".obsidian" not in skipped
+
+
+def test_init_keeps_newer_plugin_files(tmp_path: Path) -> None:
+    project = tmp_path / "vault"
+    dataview = project / ".obsidian" / "plugins" / "dataview"
+    dataview.mkdir(parents=True)
+    (dataview / "manifest.json").write_text('{"id": "dataview", "version": "9.9.9"}', encoding="utf-8")
+    (dataview / "main.js").write_text("// newer", encoding="utf-8")
+    answers = {
+        "project": {"path": project.as_posix()},
+        "workspace": project.as_posix(),
+        "tasks": {"where": "git", "board": "VAULT"},
+        "language": "русский",
+        "repos": [],
+        "team": [{"id": "maria", "display_name": "Мария Пример", "roles": []}],
+    }
+    answers_path = project / ".artelflow-answers.json"
+    answers_path.write_text(json.dumps(answers, ensure_ascii=False), encoding="utf-8")
+    out = run(INIT, str(answers_path))
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert json.loads((dataview / "manifest.json").read_text(encoding="utf-8"))["version"] == "9.9.9"
+    assert (dataview / "main.js").read_text(encoding="utf-8") == "// newer"
+    assert "plugins/dataview/main.js" not in out.stdout

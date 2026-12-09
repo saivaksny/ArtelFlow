@@ -135,7 +135,11 @@ def deploy(target: Path, board: str | None) -> tuple[list[str], list[str], list[
         destination = target.joinpath(*parts)
         if destination.exists():
             name = "/".join(parts)
-            result = merge_obsidian(source, destination) if parts[0] == ".obsidian" and source.suffix == ".json" else None
+            settings = parts[0] == ".obsidian" and (len(parts) == 2 or parts[-1] == "data.json") and source.suffix == ".json"
+            plugin_code = parts[:2] == (".obsidian", "plugins") and not settings
+            result = merge_obsidian(source, destination) if settings else None
+            if plugin_code:  # плагин мог обновиться из каталога Obsidian: его файлы не трогаем и не перечисляем
+                continue
             if result == "merged":
                 merged.append(name)
             elif result == "invalid" or (result is None and destination.read_bytes() != source.read_bytes()):
