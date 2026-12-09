@@ -7,8 +7,10 @@
 Файл ответов пишет setup/detect.py, правит агент по ответу пользователя (INSTALL.md). --check только
 проверяет ответы и печатает ошибки. Без --check, если ошибок нет:
 
-1. копирует скелет setup/templates/workspace/ (существующие файлы не трогает);
-   доска MAIN получает ключ из ответов, при облачном трекере досок нет;
+1. копирует скелет setup/templates/workspace/. Существующие файлы не трогает, кроме
+   JSON-настроек .obsidian/: их дополняет настройками шаблона. Пропущенные файлы,
+   отличные от шаблона, печатает списком. Доска MAIN получает ключ из ответов,
+   при облачном трекере досок нет;
 2. вписывает в карту domains/project/INDEX.md язык, доску и репозитории, в команду
    domains/project/team.md — людей из ответов; остальное карта получает по ходу работы;
 3. делает git init (ветка main) и подключает pre-commit с проверкой карточек;
@@ -90,8 +92,38 @@ def relative(path: Path, start: Path) -> str:
         return path.as_posix()
 
 
-def deploy(target: Path, board: str | None) -> list[str]:
-    created = []
+def merge_json(existing, template):
+    """Накладывает конфиг шаблона на существующий: в список добавляет недостающие
+    элементы, в словарь — ключи шаблона; остальные значения пользователя остаются."""
+    if isinstance(existing, list) and isinstance(template, list):
+        return existing + [item for item in template if item not in existing]
+    if isinstance(existing, dict) and isinstance(template, dict):
+        merged = dict(existing)
+        for key, value in template.items():
+            merged[key] = merge_json(existing[key], value) if key in existing else value
+        return merged
+    return template
+
+
+def merge_obsidian(source: Path, destination: Path) -> str:
+    """Существующий JSON-конфиг Obsidian получает настройки шаблона: без сниппета,
+    плагина и JavaScript в Dataview доска не раскрывается.
+    Возвращает merged — файл дополнен, same — уже всё есть, invalid — не JSON, не тронут."""
+    try:
+        existing = json.loads(destination.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return "invalid"
+    merged = merge_json(existing, json.loads(source.read_text(encoding="utf-8")))
+    if merged == existing:
+        return "same"
+    destination.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return "merged"
+
+
+def deploy(target: Path, board: str | None) -> tuple[list[str], list[str], list[str]]:
+    """Копирует скелет. Возвращает созданные, дополненные и пропущенные файлы:
+    пропущенный уже есть в workspace и отличается от шаблона."""
+    created, merged, skipped = [], [], []
     for source in sorted(TEMPLATE.rglob("*")):
         if not source.is_file():
             continue
@@ -102,6 +134,12 @@ def deploy(target: Path, board: str | None) -> list[str]:
             parts = ("boards", board, *parts[2:])
         destination = target.joinpath(*parts)
         if destination.exists():
+            name = "/".join(parts)
+            result = merge_obsidian(source, destination) if parts[0] == ".obsidian" and source.suffix == ".json" else None
+            if result == "merged":
+                merged.append(name)
+            elif result == "invalid" or (result is None and destination.read_bytes() != source.read_bytes()):
+                skipped.append(name)
             continue
         destination.parent.mkdir(parents=True, exist_ok=True)
         data = source.read_bytes()
@@ -109,7 +147,7 @@ def deploy(target: Path, board: str | None) -> list[str]:
             data = data.replace(b"board: MAIN", f"board: {board}".encode())
         destination.write_bytes(data)
         created.append("/".join(parts))
-    return created
+    return created, merged, skipped
 
 
 def bullet_list(items: list[str], empty: str) -> str:
@@ -196,7 +234,13 @@ def main(argv: list[str]) -> int:
     target = Path(answers["workspace"]).resolve()
     target.mkdir(parents=True, exist_ok=True)
     board = answers["tasks"]["board"] if answers["tasks"]["where"] == "git" else None
-    print(f"workspace {target.as_posix()}: создано файлов {len(deploy(target, board))}")
+    created, merged, skipped = deploy(target, board)
+    print(f"workspace {target.as_posix()}: создано файлов {len(created)}")
+    if merged:
+        print(f"дополнены настройки Obsidian: {', '.join(merged)}")
+    if skipped:
+        print("уже были и отличаются от шаблона, не тронуты — сверь, если доска или проверки"
+              f" работают не так: {', '.join(skipped)}")
     print(fill_map(target, answers))
     added = fill_team(target, answers["team"])
     print(f"команда domains/project/team.md: добавлены {', '.join(added) or 'никто, все уже были'}")

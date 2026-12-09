@@ -143,3 +143,38 @@ def test_init_with_cloud_tracker_has_no_boards(tmp_path: Path) -> None:
     project_map = (workspace / "domains" / "project" / "INDEX.md").read_text(encoding="utf-8")
     assert "Яндекс Трекер" in project_map
     assert "Кода пока нет." in project_map
+
+
+def test_init_merges_existing_obsidian_vault(tmp_path: Path) -> None:
+    project = tmp_path / "notes"
+    obsidian = project / ".obsidian"
+    (obsidian / "plugins" / "dataview").mkdir(parents=True)
+    (obsidian / "appearance.json").write_text('{"showRibbon": true}', encoding="utf-8")
+    (obsidian / "community-plugins.json").write_text('["calendar"]', encoding="utf-8")
+    (obsidian / "plugins" / "dataview" / "data.json").write_text(
+        '{"enableDataviewJs": false, "refreshInterval": 5000}', encoding="utf-8")
+    (project / ".gitignore").write_text("*.tmp\n", encoding="utf-8")
+    answers = {
+        "project": {"path": project.as_posix()},
+        "workspace": project.as_posix(),
+        "tasks": {"where": "git", "board": "NOTE"},
+        "language": "русский",
+        "repos": [],
+        "team": [{"id": "maria", "display_name": "Мария Пример", "roles": []}],
+    }
+    answers_path = project / ".artelflow-answers.json"
+    answers_path.write_text(json.dumps(answers, ensure_ascii=False), encoding="utf-8")
+    out = run(INIT, str(answers_path))
+    assert out.returncode == 0, out.stdout + out.stderr
+
+    def read(name: str):
+        return json.loads((obsidian / name).read_text(encoding="utf-8"))
+
+    assert read("appearance.json") == {"showRibbon": True, "enabledCssSnippets": ["dashboard-wide"]}
+    assert read("community-plugins.json") == ["calendar", "dataview"]
+    dataview = read("plugins/dataview/data.json")
+    assert dataview["enableDataviewJs"] is True and dataview["refreshInterval"] == 5000
+    assert (obsidian / "plugins" / "dataview" / "main.js").exists()
+    assert "дополнены настройки Obsidian" in out.stdout
+    skipped = next(line for line in out.stdout.splitlines() if line.startswith("уже были"))
+    assert ".gitignore" in skipped and ".obsidian" not in skipped

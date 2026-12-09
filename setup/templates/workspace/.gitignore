@@ -7,6 +7,11 @@
 !.obsidian/plugins/
 .obsidian/plugins/*/*
 !.obsidian/plugins/*/data.json
+# Dataview в репозитории: доска работает сразу после клонирования
+!.obsidian/plugins/dataview/main.js
+!.obsidian/plugins/dataview/manifest.json
+!.obsidian/plugins/dataview/styles.css
+!.obsidian/plugins/dataview/LICENSE.txt
 
 # Производный индекс задач: пересобирается, не коммитится
 .index/
