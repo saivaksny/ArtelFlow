@@ -3,6 +3,7 @@ name: Check
 # Проверка карточек досок и знаний (ссылки, ресурсы). Ядро ArtelFlow берётся из
 # репозитория в переменной ARTELFLOW_REPO (owner/name), а если её нет — из этого же
 # репозитория. Для приватного ArtelFlow нужен секрет ARTELFLOW_TOKEN с правом чтения.
+# Push этого файла через gh требует у токена право workflow: gh auth refresh -h github.com -s workflow.
 
 on:
   push:
@@ -34,5 +35,6 @@ jobs:
           root=.
           [ -d .artelflow ] && root=.artelflow
           pip install --quiet "$root/mcp/git-context"
+          export GIT_CONTEXT_MCP_PROJECT_ROOT="$root/mcp/git-context"
           if [ -d boards ]; then git-context check-cards --all --workspace . --core "$root/core"; fi
           git-context check-knowledge --workspace .
