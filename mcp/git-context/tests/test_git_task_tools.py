@@ -586,3 +586,33 @@ def test_key_is_above_max_existing_even_with_stale_counter(tmp_path, monkeypatch
     meta.write_text(re.sub(r"next_task_number: \d+", f"next_task_number: {first_number}", text), encoding="utf-8")
     _, third = _call("task.create", {"draft": {"title": "Третья", "role": "devops-инженер"}})
     assert int(third["key"].rsplit("-", 1)[1]) == second_number + 1
+
+
+def test_workspace_inside_git_repo_is_accepted(tmp_path, monkeypatch) -> None:
+    import pytest
+
+    _layout(tmp_path, monkeypatch)
+    knowledge_root = tmp_path / "agent-knowledge"
+    (knowledge_root / ".git").rmdir()
+    (tmp_path / ".git").mkdir()
+    _, card = _call("task.create", {"draft": {"title": "Вложенная", "role": "devops-инженер"}})
+    _, got = _call("task.get", {"key": card["key"]})
+    assert got["title"] == "Вложенная"
+
+    (tmp_path / ".git").rmdir()
+    with pytest.raises(Exception, match="not inside a Git repository"):
+        _call("task.get", {"key": card["key"]})
+
+
+def test_check_cards_sees_changed_cards_in_nested_workspace(tmp_path, monkeypatch) -> None:
+    import subprocess
+
+    from git_context_mcp.git_tasks.check import changed_task_files
+
+    _layout(tmp_path, monkeypatch)
+    knowledge_root = tmp_path / "agent-knowledge"
+    (knowledge_root / ".git").rmdir()
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    _, card = _call("task.create", {"draft": {"title": "Первая", "role": "devops-инженер"}})
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    assert Path(card["path"]).resolve() in changed_task_files(knowledge_root)

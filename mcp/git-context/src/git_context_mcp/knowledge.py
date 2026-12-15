@@ -12,6 +12,11 @@ from .paths import workspace_path
 _TASK_ID_RE = re.compile(r"^[A-Za-zА-Яа-яЁё0-9_-]+-[0-9]+$")
 
 
+def _inside_git_repo(path: Path) -> bool:
+    """Workspace — корень git-репозитория или папка внутри него, как демо-доска ArtelFlow."""
+    return any((folder / ".git").exists() for folder in (path, *path.parents))
+
+
 @dataclass(frozen=True)
 class KnowledgeRepo:
     repo_name: str
@@ -25,8 +30,8 @@ class KnowledgeRepo:
         repo_path = workspace_path(project_root, repo_name)
         if not repo_path.exists():
             raise ConfigurationError(f"Knowledge repo not found: {repo_path}")
-        if not (repo_path / ".git").exists():
-            raise ConfigurationError(f"Knowledge repo is not a Git repository: {repo_path}")
+        if not _inside_git_repo(repo_path):
+            raise ConfigurationError(f"Knowledge repo is not inside a Git repository: {repo_path}")
 
         return cls(repo_name=repo_name, repo_path=repo_path)
 

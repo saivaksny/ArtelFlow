@@ -42,11 +42,13 @@ def changed_task_files(workspace: Path) -> set[Path]:
     """Карточки, изменённые относительно HEAD, добавленные в индекс и новые — режим перед коммитом.
 
     `--cached` нужен для первого коммита: HEAD ещё нет, и diff с HEAD ничего не находит.
+    `--relative` даёт пути от workspace, а не от корня репозитория: workspace может
+    лежать внутри него, как демо-доска ArtelFlow.
     """
     names: list[str] = []
     for args in (
-        ["diff", "--name-only", "HEAD", "--", BOARDS_DIRNAME],
-        ["diff", "--name-only", "--cached", "--", BOARDS_DIRNAME],
+        ["diff", "--name-only", "--relative", "HEAD", "--", BOARDS_DIRNAME],
+        ["diff", "--name-only", "--relative", "--cached", "--", BOARDS_DIRNAME],
         ["ls-files", "--others", "--exclude-standard", "--", BOARDS_DIRNAME],
     ):
         result = subprocess.run(
