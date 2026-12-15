@@ -19,7 +19,7 @@ checks/        принудительные проверки; к платфор�
 
 1. Меняй файл здесь. Тексты — по `writing-for-agents`; в ядре только то, что верно для любого проекта (`CONCEPTS`, «Ядро и частности»).
 2. Новый скил или субагент — запись в `adapters/claude/manifest.json`; Codex берёт тот же состав.
-3. Пересобери плагин: `uv run --no-project adapters/claude/build.py`. `adapters/claude/plugin/` — сборка: руками не правится и в git не хранится. Claude Code помечает версию плагина коммитом ArtelFlow: чтобы `/plugin marketplace update` подхватил правку, закоммить её до пересборки. Сборка останавливается, если `AGENTS.md` длиннее 10000 символов.
+3. Пересобери плагин: `uv run --no-project adapters/claude/build.py`. `adapters/claude/plugin/` — сборка: руками не правится и в git не хранится. Claude Code помечает версию плагина коммитом ArtelFlow: чтобы `/plugin marketplace update` подхватил правку, закоммить её до пересборки. Сборка останавливается, если `AGENTS.md` и роль ведущего `roles/lead-agent.md` вместе длиннее 10000 символов: хук подаёт их в каждую сессию.
 4. Проверь:
 
    ```text
