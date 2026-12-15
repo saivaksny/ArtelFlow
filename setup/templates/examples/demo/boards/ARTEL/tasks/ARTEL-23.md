@@ -6,7 +6,7 @@ status: open
 priority: normal
 sprint: null
 assignee: andrey
-role: agile-агент
+role: backend-разработчик
 observers: []
 components:
   - MCP
