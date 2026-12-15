@@ -1,6 +1,6 @@
 """Риск действий по ресурсам проекта — общая часть проверок ArtelFlow.
 
-Таблица — `core/AGENTS.md`, раздел «Риск действий». Ресурс — вещь проекта, файл
+Таблица — `core/catalogs/risk.md`. Ресурс — вещь проекта, файл
 `domains/project/resources/*.md` workspace. Риск задаётся не вещи, а действиям с
 ней: в frontmatter список `actions`, по строке JSON на действие —
 `{"action": ..., "reach": ..., "reversibility": ..., "commands": [...]}`.

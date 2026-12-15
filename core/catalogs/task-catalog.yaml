@@ -78,8 +78,11 @@ fields:
     kind: enum
     required: true
     allowed_values:
+      - value: "ведущий"
+        contract: "roles/lead-agent.md"
+      # Прежнее имя роли ведущего: карточки, заведённые до него, проходят проверку
       - value: "agile-агент"
-        contract: "roles/agile-agent.md"
+        contract: "roles/lead-agent.md"
       - value: "backend-разработчик"
         contract: "roles/backend-agent.md"
       - value: "frontend-разработчик"

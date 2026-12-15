@@ -2,7 +2,7 @@
 
 Карта — `domains/project/INDEX.md`: факты проекта. Ресурсы —
 `domains/project/resources/*.md`: вещи проекта; риск задан действиям с ними
-(`actions` во frontmatter). Ступени и таблица — `core/AGENTS.md`, раздел «Риск действий»;
+(`actions` во frontmatter). Ступени и таблица — `core/catalogs/risk.md`;
 решение считается так же, как в `core/checks/risk.py`.
 """
 from __future__ import annotations

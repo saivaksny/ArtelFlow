@@ -6,7 +6,7 @@
 Что пишет:
   ~/.agents/skills/artelflow-<скил>/SKILL.md  скилы и субагенты из core/ (пути — абсолютные к этому ArtelFlow)
   ~/.codex/config.toml                         [mcp_servers.git-context] через uv, если его там нет
-  ~/.codex/AGENTS.md                           блок core/AGENTS.md между метками artelflow; остальное не трогает
+  ~/.codex/AGENTS.md                           блок core/AGENTS.md и роли ведущего между метками artelflow; остальное не трогает
   <проект>/.codex/rules/artelflow.rules        запреты из команд действий ресурсов (Codex читает их,
                                                когда проект помечен доверенным)
 
@@ -67,7 +67,7 @@ def absolute_core(text: str) -> str:
 
 
 def agents_block() -> str:
-    text = build.read(build.SOURCE / "AGENTS.md").rstrip()
+    text = "\n\n".join(build.read(build.SOURCE / name).rstrip() for name in build.SESSION_FILES)
     header = (
         "Правила ArtelFlow действуют только в проекте, где в корне репозитория есть `.artelflow.json`; "
         "в остальных проектах этот блок не применяй.\n"
