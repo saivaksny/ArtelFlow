@@ -2,7 +2,7 @@
 key: ARTEL-24
 board: ARTEL
 title: 'MCP: workspace — папка внутри git-репозитория'
-status: in_progress
+status: closed
 priority: high
 sprint: null
 assignee: andrey
@@ -13,7 +13,7 @@ components:
 tags: []
 created_at: '2026-12-15'
 updated_at: '2026-12-15'
-resolution: null
+resolution: fixed
 ---
 
 ## Описание
@@ -39,3 +39,7 @@ git-context MCP принимает workspace, который лежит внут
 ## Вне scope
 
 - Отдельный workspace-репозиторий для ArtelFlow.
+
+## Итог
+
+MCP принимает workspace внутри git-репозитория (PR #4, ревью ок): `knowledge.py` ищет `.git` в папке workspace и выше, `check-cards` перед коммитом считает пути изменённых карточек от workspace (`git diff --relative`). Тесты на вложенный workspace; без правки `check.py` тест падает. Доска ARTEL из демо-шаблона доступна MCP после перезапуска сервера.
