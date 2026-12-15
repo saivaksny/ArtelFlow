@@ -23,7 +23,7 @@ def test_examples_load_as_resources_and_service_files_are_skipped(tmp_path: Path
 
     assert warnings == []
     by_name = {item["name"]: item for item in resources}
-    assert sorted(by_name) == ["client-email", "prod", "prod-db", "test"]
+    assert sorted(by_name) == ["client-email", "prod", "prod-db", "public-api", "test"]
     decisions = {a["action"]: a["decision"] for a in by_name["prod"]["actions"]}
     assert decisions == {
         "чтение логов и состояния": "allow",

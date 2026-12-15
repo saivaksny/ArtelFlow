@@ -106,3 +106,17 @@ def load_resources(workspace: Path) -> tuple[list[dict[str, Any]], list[str]]:
             }
         )
     return resources, warnings
+
+
+def resource_actions(resources: list[dict[str, Any]]) -> dict[str, dict[str, str]]:
+    """Ресурс -> {действие: решение allow/ask/deny}: по нему сверяется поле resources карточки."""
+    return {
+        item["name"]: {action["action"]: action["decision"] for action in item["actions"]}
+        for item in resources
+    }
+
+
+def split_resource_ref(ref: str) -> tuple[str, str | None]:
+    """«prod-db: миграция схемы» -> ("prod-db", "миграция схемы"); без действия — (имя, None)."""
+    name, sep, action = ref.partition(":")
+    return name.strip(), (action.strip() or None) if sep else None

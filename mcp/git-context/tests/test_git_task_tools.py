@@ -453,6 +453,20 @@ def test_context_build_loads_files_and_links(tmp_path, monkeypatch) -> None:
     _, ctx = _call("context.build", {"key": a["key"]})
     assert ctx["project_map"]["gaps"] == ["Что это: что делаем и для кого."]
     assert len(ctx["warnings"]) == 1 and "не заполнено: Что это" in ctx["warnings"][0]
+    assert ctx["task_resources"] == []
+
+    # Ресурс карточки приходит с решением по таблице риска.
+    _, preview = _call(
+        "task.prepare", {"draft": {"title": "C", "role": "devops-инженер", "resources": ["prod: выкатка"]}}
+    )
+    assert "Ресурсы: prod: выкатка (deny)" in preview["preview"]
+    assert preview["living_context"]["valid_resources"] == {"prod": {"выкатка": "deny"}}
+    _call("task.update", {"key": a["key"], "patch": {"resources": ["prod: выкатка"]}})
+    _, ctx = _call("context.build", {"key": a["key"]})
+    assert ctx["task_resources"] == [{"resource": "prod", "action": "выкатка", "decision": "deny"}]
+
+    _, declined = _call("task.set_status", {"key": a["key"], "target": "closed", "resolution": "declined"})
+    assert declined["resolution"] == "declined"
 
 
 def test_link_read_policy_survives_write_and_reverse_side_is_visible(tmp_path, monkeypatch) -> None:
@@ -549,13 +563,14 @@ def test_check_cards_reports_catalog_and_link_errors(tmp_path, monkeypatch) -> N
 
     path = Path(good["path"])
     text = path.read_text(encoding="utf-8")
-    text = text.replace("role: devops-инженер", "role: кто-то")
+    text = text.replace("role: devops-инженер", "role: кто-то\nresources:\n- нет-такого: что-то")
     text = text.replace("## Описание", "## Связи\n\n- [[DEMO-999]] relates\n\n## Описание")
     path.write_text(text, encoding="utf-8")
 
     report = check_cards(project_root, only_changed=False)
     joined = "\n".join(report.errors)
     assert "кто-то" in joined
+    assert "ресурса 'нет-такого' нет" in joined
     assert "DEMO-999" in joined
 
 

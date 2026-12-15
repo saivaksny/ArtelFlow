@@ -1,7 +1,7 @@
 """Проверка карточек досок workspace по каталогам ядра.
 
 Ошибка — то, что нельзя коммитить: файл не разбирается или повреждён форматтером,
-пустые обязательные поля, значения вне каталогов, связь на несуществующую задачу.
+пустые обязательные поля, значения вне каталогов, ресурсы вне workspace, связь на несуществующую задачу.
 Карточки берутся из `boards/*/tasks/` workspace, справочники — из `core/catalogs/`.
 """
 from __future__ import annotations
@@ -13,6 +13,7 @@ from pathlib import Path
 from ..catalog_values import load_allowed_values_from_layout, load_role_contracts_from_layout
 from ..errors import AgentContextError
 from ..paths import workspace_path
+from ..project_map import load_resources, resource_actions
 from ..team_roster import assignable_ids, load_team_roster_from_layout
 from . import validate
 from .format import DEFAULT_PRIORITIES, DEFAULT_STATUSES, parse_task
@@ -67,6 +68,7 @@ def check_cards(project_root: Path, *, only_changed: bool = False) -> CheckRepor
     role_contracts = load_role_contracts_from_layout(project_root)
     allowed = load_allowed_values_from_layout(project_root)
     people = assignable_ids(load_team_roster_from_layout(project_root))
+    actions = resource_actions(load_resources(workspace)[0])
 
     boards = board_task_files(workspace)
     existing = {path.stem for files in boards.values() for path in files}
@@ -79,7 +81,7 @@ def check_cards(project_root: Path, *, only_changed: bool = False) -> CheckRepor
                 continue
             report.checked += 1
             report.errors.extend(
-                _check_file(path, board, existing, role_contracts, allowed, people)
+                _check_file(path, board, existing, role_contracts, allowed, people, actions)
             )
     return report
 
@@ -91,6 +93,7 @@ def _check_file(
     role_contracts: dict[str, str],
     allowed: dict[str, list[str]],
     people: list[str],
+    actions: dict[str, dict[str, str]],
 ) -> list[str]:
     name = f"{board}/{path.name}"
     text = path.read_text(encoding="utf-8")
@@ -125,6 +128,7 @@ def _check_file(
         *checks,
         lambda: validate.validate_people(task.assignee, task.observers, people),
         lambda: validate.validate_unknown_values(task.components, task.tags, allowed),
+        lambda: validate.validate_resources(task.resources, actions),
     ):
         try:
             check()

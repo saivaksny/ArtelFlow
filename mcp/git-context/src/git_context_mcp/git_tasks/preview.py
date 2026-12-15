@@ -5,8 +5,9 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import GitTaskError
+from ..project_map import split_resource_ref
 from . import validate
-from .format import DEFAULT_PRIORITIES, BoardMeta, ContextFile, validate_priority
+from .format import DEFAULT_PRIORITIES, BoardMeta, ContextFile, resource_list, validate_priority
 from .store import DRAFT_SECTION_MAP
 
 KNOWLEDGE_WORKFLOW = "core/workflows/writing-for-agents.md"
@@ -23,6 +24,7 @@ def build_task_preview(
     meta: BoardMeta,
     team_roster: list[dict[str, Any]] | None = None,
     knowledge_root: Path | None = None,
+    resource_actions: dict[str, dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Validate a task draft and build a human-readable preview without writing.
 
@@ -42,6 +44,9 @@ def build_task_preview(
     tags = _str_list(draft.get("tags"), "tags")
     if allowed is not None:
         validate.validate_unknown_values(components, tags, allowed)
+    resources = resource_list(draft.get("resources"))
+    if resource_actions is not None:
+        validate.validate_resources(resources, resource_actions)
 
     # как в task.create: нет поля — текущий спринт; бэклог только явным sprint: null
     sprint = _opt(draft["sprint"]) if "sprint" in draft else meta.current_sprint
@@ -63,6 +68,8 @@ def build_task_preview(
         lines.append("Компоненты: " + ", ".join(components))
     if tags:
         lines.append("Теги: " + ", ".join(tags))
+    if resources:
+        lines.append("Ресурсы: " + ", ".join(_with_decision(ref, resource_actions) for ref in resources))
 
     present_sections = [header for field_name, header in DRAFT_SECTION_MAP if field_name in draft]
     if present_sections:
@@ -79,6 +86,8 @@ def build_task_preview(
     lines.append("Knowledge gate: проверь reusable knowledge до создания задачи.")
     lines.append("Ключ: будет сгенерирован при создании (<BOARD>-N).")
     living_context = _living_context(meta, allowed, role_contracts, team_roster)
+    # ресурс -> {действие: решение}: из них берутся строки поля resources
+    living_context["valid_resources"] = resource_actions or {}
     warnings = _roster_warnings(draft, living_context["available_assignees"])
     warnings += _knowledge_warnings(draft, context_files, knowledge_root)
 
@@ -91,11 +100,19 @@ def build_task_preview(
         "role": role,
         "components": components,
         "tags": tags,
+        "resources": resources,
         "preview": "\n".join(lines),
         "warnings": warnings,
         "living_context": living_context,
         "knowledge_gate": _knowledge_gate(context_files, knowledge_root),
     }
+
+
+def _with_decision(ref: str, actions: dict[str, dict[str, str]] | None) -> str:
+    if actions is None:
+        return ref
+    name, action = split_resource_ref(ref)
+    return f"{ref} ({actions.get(name, {}).get(action or '', 'deny')})"
 
 
 def _opt(value: Any) -> str | None:
