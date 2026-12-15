@@ -20,6 +20,7 @@ MANIFEST = Path(__file__).resolve().parent / "manifest.json"
 PLUGIN = ROOT / "adapters" / "claude" / "plugin"
 MARKET = ROOT / ".claude-plugin" / "marketplace.json"
 AGENTS_LIMIT = 10000  # additionalContext хука SessionStart
+SESSION_FILES = ("AGENTS.md", "roles/lead-agent.md")  # что хук подаёт в каждую сессию
 
 
 def read(path):
@@ -119,9 +120,10 @@ def build(config):
                     files[PLUGIN / bundle["to"] / path.relative_to(source)] = read(path)
     if "mcp" in config:
         files[PLUGIN / ".mcp.json"] = json.dumps({"mcpServers": config["mcp"]}, ensure_ascii=False, indent=2) + "\n"
-    agents_md = files.get(PLUGIN / "core" / "AGENTS.md")
-    if agents_md is not None and len(agents_md) > AGENTS_LIMIT:
-        sys.exit(f"core/AGENTS.md: {len(agents_md)} символов, хук SessionStart передаёт не больше {AGENTS_LIMIT}")
+    session = [files.get(PLUGIN / "core" / name) for name in SESSION_FILES]
+    if all(text is not None for text in session) and sum(map(len, session)) > AGENTS_LIMIT:
+        sys.exit(f"core/AGENTS.md и роль ведущего: {sum(map(len, session))} символов, "
+                 f"хук SessionStart передаёт не больше {AGENTS_LIMIT}")
     return files
 
 

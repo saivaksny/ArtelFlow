@@ -136,7 +136,8 @@ def test_session_hook_names_folders(tmp_path: Path) -> None:
     context = json.loads(out.stdout.decode("utf-8"))["hookSpecificOutput"]["additionalContext"]
     assert (tmp_path / "af").resolve().as_posix() in context
     assert (tmp_path / "ws").resolve().as_posix() in context
-    assert "## Риск действий" in context
+    assert "## Кто ты" in context  # core/AGENTS.md
+    assert "# Роль: ведущий" in context  # роль ведущего приходит вместе с ним
     assert "не заполнено" not in context.split("Правила ArtelFlow")[0]
 
     project_map = tmp_path / "ws" / "domains" / "project" / "INDEX.md"

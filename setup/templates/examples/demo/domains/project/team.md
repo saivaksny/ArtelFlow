@@ -6,7 +6,7 @@
 id: andrey
 display_name: Андрей Пименов
 roles:
-  - agile-агент
+  - ведущий
   - backend-разработчик
   - devops-инженер
 ```

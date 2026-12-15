@@ -6,7 +6,7 @@ status: open
 priority: low
 sprint: null
 assignee: andrey
-role: agile-агент
+role: ведущий
 observers: []
 components:
   - Ядро

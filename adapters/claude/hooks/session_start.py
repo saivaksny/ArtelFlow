@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Хук Claude Code SessionStart: называет папки ArtelFlow и workspace, пробелы карты проекта и подаёт core/AGENTS.md.
+"""Хук Claude Code SessionStart: называет папки ArtelFlow и workspace, пробелы карты проекта и подаёт core/AGENTS.md с ролью ведущего.
 
 Правила доходят до каждой сессии без копии AGENTS.md в проекте: сборка кладёт файл
 в плагин, обновление приходит с обновлением плагина. Папки берутся из ARTELFLOW_HOME,
@@ -16,6 +16,7 @@ sys.path.insert(0, str(PLUGIN / "checks"))
 from risk import artelflow_home, find_marker, workspace_dir  # noqa: E402
 
 AGENTS = PLUGIN / "core" / "AGENTS.md"
+LEAD = PLUGIN / "core" / "roles" / "lead-agent.md"  # основная сессия — всегда ведущий
 MAP = "domains/project/INDEX.md"
 GAP_MARK = "> не заполнено"
 
@@ -55,9 +56,11 @@ def map_gaps(path: Path) -> list[str]:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     text = AGENTS.read_text(encoding="utf-8")
+    lead = LEAD.read_text(encoding="utf-8")
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",
-        "additionalContext": f"Папки ArtelFlow этого проекта:\n{places()}\n\nПравила ArtelFlow (core/AGENTS.md):\n\n{text}",
+        "additionalContext": f"Папки ArtelFlow этого проекта:\n{places()}\n\nПравила ArtelFlow (core/AGENTS.md):\n\n{text}"
+                             f"\n\nТвоя роль (core/roles/lead-agent.md):\n\n{lead}",
     }}, ensure_ascii=False))
     return 0
 
