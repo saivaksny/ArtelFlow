@@ -129,10 +129,42 @@ def test_set_status_valid_transition_and_resolution(tmp_path: Path) -> None:
     store.set_status(task.key, "in_progress")
     closed = store.set_status(task.key, "closed")
     assert closed.status == "closed"
-    assert closed.resolution == "fixed"
+    assert closed.resolution == "done"
     reopened = store.set_status(task.key, "open")
     assert reopened.status == "open"
     assert reopened.resolution is None
+
+
+def test_close_as_declined_and_resolution_only_on_close(tmp_path: Path) -> None:
+    store = _make_board(tmp_path)
+    task = store.create({"title": "one"}, allowed=ALLOWED)
+    with pytest.raises(GitTaskError, match="only when closing"):
+        store.set_status(task.key, "in_progress", resolution="declined")
+    with pytest.raises(GitTaskError, match="Unknown resolution"):
+        store.set_status(task.key, "closed", resolution="fixed")
+    declined = store.set_status(task.key, "closed", resolution="declined")
+    assert declined.resolution == "declined"
+    assert store.read(task.key).resolution == "declined"
+
+
+def test_resources_validated_and_written_only_when_set(tmp_path: Path) -> None:
+    store = _make_board(tmp_path)
+    actions = {"prod-db": {"миграция схемы": "deny", "чтение запросами": "allow"}}
+    plain = store.create({"title": "без ресурсов"}, resource_actions=actions)
+    assert "resources" not in store.task_path(plain.key).read_text(encoding="utf-8")
+
+    task = store.create(
+        {"title": "миграция", "resources": ["prod-db: миграция схемы"]}, resource_actions=actions
+    )
+    assert store.read(task.key).resources == ["prod-db: миграция схемы"]
+
+    for bad, message in (
+        ("prod: выкатка", "ресурса 'prod' нет"),
+        ("prod-db", "нужно «prod-db: <действие>»"),
+        ("prod-db: удаление", "нет действия 'удаление'"),
+    ):
+        with pytest.raises(GitTaskError, match=message):
+            store.update(task.key, {"resources": [bad]}, resource_actions=actions)
 
 
 def test_set_status_invalid_transition(tmp_path: Path) -> None:

@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from ..catalog_values import find_unknown
 from ..errors import GitTaskError
-from .format import DEFAULT_STATUSES, BoardMeta
+from ..project_map import RESOURCES_DIR, split_resource_ref
+from .format import DEFAULT_STATUSES, RESOLUTIONS, BoardMeta
 
 
 # Allowed status transitions. Status workflow semantics:
@@ -82,3 +83,32 @@ def validate_role(role: str | None, role_contracts: dict[str, str]) -> str:
         allowed = ", ".join(role_contracts) or "(нет настроенных ролей)"
         raise GitTaskError(f"Unknown role: {normalized!r}. Allowed: {allowed}.")
     return normalized
+
+
+def validate_resources(refs: list[str], actions: dict[str, dict[str, str]]) -> None:
+    """Hard-reject ссылки resources вне ресурсов workspace: «<ресурс>: <действие>»."""
+    errors: list[str] = []
+    for ref in refs:
+        name, action = split_resource_ref(ref)
+        if name not in actions:
+            known = ", ".join(actions) or "(ресурсов нет)"
+            errors.append(f"ресурса {name!r} нет в {RESOURCES_DIR}, есть: {known}")
+        elif action is None:
+            errors.append(f"{ref!r}: нужно «{name}: <действие>», действия: {', '.join(actions[name])}")
+        elif action not in actions[name]:
+            errors.append(
+                f"у ресурса {name!r} нет действия {action!r}, есть: {', '.join(actions[name])}"
+            )
+    if errors:
+        raise GitTaskError(
+            "resources: " + "; ".join(errors) + ". Новый ресурс или действие — отдельной правкой "
+            f"{RESOURCES_DIR} по core/catalogs/risk.md."
+        )
+
+
+def validate_resolution(resolution: str) -> str:
+    if resolution not in RESOLUTIONS:
+        raise GitTaskError(
+            f"Unknown resolution: {resolution!r}. Allowed: {', '.join(RESOLUTIONS)}."
+        )
+    return resolution

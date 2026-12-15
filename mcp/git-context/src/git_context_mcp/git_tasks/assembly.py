@@ -6,7 +6,14 @@ from typing import Any
 from ..errors import GitTaskError
 from ..knowledge import KnowledgeRepo
 from ..paths import core_path
-from ..project_map import PROJECT_MAP_PATH, load_project_map, load_resources
+from ..project_map import (
+    PROJECT_MAP_PATH,
+    load_project_map,
+    load_resources,
+    ref_decision,
+    resource_actions,
+    split_resource_ref,
+)
 from .format import TaskFile
 from .store import GitTaskStore
 
@@ -55,11 +62,21 @@ def build_task_context(
         "resources": resources,
         "role_contract": _load_role_contract(core_path(project_root), task, role_contracts),
         "task": _task_payload(task),
+        "task_resources": _task_resources(task, resource_actions(resources)),
         "context_files": _load_context_files(repo, task),
         "links": _shallow_links(store, task),
         "incoming_links": _incoming_links(store, task),
         "warnings": warnings,
     }
+
+
+def _task_resources(task: TaskFile, actions: dict[str, dict[str, str]]) -> list[dict[str, Any]]:
+    """Ресурсы карточки с решением allow/ask/deny; неизвестное — худший случай."""
+    items: list[dict[str, Any]] = []
+    for ref in task.resources:
+        name, action = split_resource_ref(ref)
+        items.append({"resource": name, "action": action, "decision": ref_decision(ref, actions)})
+    return items
 
 
 def _incoming_links(store: GitTaskStore, task: TaskFile) -> list[dict[str, Any]]:

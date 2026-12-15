@@ -8,6 +8,7 @@ from ..errors import GitTaskError
 from ..knowledge import KnowledgeRepo
 from . import validate
 from .format import (
+    resource_list,
     BoardMeta,
     ContextFile,
     TaskFile,
@@ -123,6 +124,7 @@ class GitTaskStore:
         allowed: dict[str, list[str]] | None = None,
         role_contracts: dict[str, str] | None = None,
         people: list[str] | None = None,
+        resource_actions: dict[str, dict[str, str]] | None = None,
         today: date | None = None,
     ) -> TaskFile:
         meta = self.meta()
@@ -138,6 +140,9 @@ class GitTaskStore:
         tags = _str_list(draft.get("tags"), "tags")
         if allowed is not None:
             validate.validate_unknown_values(components, tags, allowed)
+        resources = resource_list(draft.get("resources"))
+        if resource_actions is not None:
+            validate.validate_resources(resources, resource_actions)
 
         # нет поля — текущий спринт; бэклог только явным sprint: null
         sprint = _opt(draft["sprint"]) if "sprint" in draft else meta.current_sprint
@@ -169,6 +174,7 @@ class GitTaskStore:
             observers=observers,
             components=components,
             tags=tags,
+            resources=resources,
             links=[TaskLink.from_dict(item) for item in (draft.get("links") or [])],
             context_files=context_files,
             created_at=today_str,
@@ -189,6 +195,7 @@ class GitTaskStore:
         allowed: dict[str, list[str]] | None = None,
         role_contracts: dict[str, str] | None = None,
         people: list[str] | None = None,
+        resource_actions: dict[str, dict[str, str]] | None = None,
         today: date | None = None,
     ) -> TaskFile:
         task = self.read(key)
@@ -201,7 +208,7 @@ class GitTaskStore:
             task.title = title.strip()
 
         if "status" in patch:
-            _apply_status(task, patch["status"])
+            _apply_status(task, patch["status"], patch.get("resolution"))
 
         if "priority" in patch:
             task.priority = validate_priority(patch["priority"])
@@ -232,6 +239,12 @@ class GitTaskStore:
             task.components = components
             task.tags = tags
 
+        if "resources" in patch:
+            resources = resource_list(patch["resources"])
+            if resource_actions is not None:
+                validate.validate_resources(resources, resource_actions)
+            task.resources = resources
+
         if "links" in patch:
             task.links = [TaskLink.from_dict(item) for item in (patch["links"] or [])]
         if "context_files" in patch:
@@ -260,9 +273,16 @@ class GitTaskStore:
         self.write(task, overwrite=True)
         return task
 
-    def set_status(self, key: str, target: str, *, today: date | None = None) -> TaskFile:
+    def set_status(
+        self,
+        key: str,
+        target: str,
+        *,
+        resolution: str | None = None,
+        today: date | None = None,
+    ) -> TaskFile:
         task = self.read(key)
-        _apply_status(task, target)
+        _apply_status(task, target, resolution)
         task.updated_at = (today or date.today()).isoformat()
         self.write(task, overwrite=True)
         return task
@@ -342,13 +362,16 @@ class GitTaskStore:
         return target
 
 
-def _apply_status(task: TaskFile, target: Any) -> None:
+def _apply_status(task: TaskFile, target: Any, resolution: Any = None) -> None:
+    """Закрытие ставит исход: done по умолчанию или declined — обоснованный отказ."""
     if not isinstance(target, str):
         raise GitTaskError("status must be a string.")
+    if resolution is not None and target != "closed":
+        raise GitTaskError("resolution is set only when closing: target must be closed.")
     validate.validate_transition(task.status, target)
     task.status = target
     if target == "closed":
-        task.resolution = "fixed"
+        task.resolution = validate.validate_resolution(resolution or "done")
     elif target == "open":
         task.resolution = None
 

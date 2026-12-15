@@ -18,6 +18,7 @@ from .git_tasks.assembly import build_task_context
 from .git_tasks.inspect import inspect_task
 from .git_tasks.preview import build_task_preview
 from .paths import default_project_root
+from .project_map import load_resources, resource_actions
 from .team_roster import assignable_ids, load_team_roster_from_layout
 
 
@@ -84,7 +85,7 @@ def _task_store(project_root: Path, board: str | None, *keys: str) -> GitTaskSto
         "Requires one known role with a configured contract. Checks status/transition rules, "
         "sprint against boards/<BOARD>/_meta.yaml, and components/tags against "
         "domains/project/values.yaml of the workspace. Returns living_context with current_sprint, "
-        "valid priorities/components/tags, and available assignees from domains/project/team.md. "
+        "valid priorities/components/tags, valid_resources (resource -> action -> decision), and available assignees from domains/project/team.md. "
         "Also returns knowledge_gate: the reusable-knowledge flow from core/workflows/writing-for-agents.md, "
         "context_files existence/status, and warnings for local paths or missing knowledge files. "
         "Always returns requires_confirmation=true on success. "
@@ -105,6 +106,7 @@ def task_prepare(draft: dict[str, Any], board: str | None = None) -> dict[str, A
         store.meta(),
         team_roster=team_roster,
         knowledge_root=store.knowledge_root,
+        resource_actions=_resource_actions(store),
     )
 
 
@@ -117,6 +119,7 @@ def task_prepare(draft: dict[str, Any], board: str | None = None) -> dict[str, A
         "Defaults priority to normal and sprint to current_sprint when the draft has no sprint key "
         "(backlog only with explicit sprint: null); hard-rejects an unknown priority, missing/unknown role, "
         "unknown components/tags, unknown sprint, and assignee/observers outside team roster ids, "
+        "hard-rejects resources that are not «<resource>: <action>» of domains/project/resources, "
         "and hard-rejects context_files that are missing or outside reusable knowledge dirs. "
         "and writes frontmatter plus body sections. Does not commit/push and does not link tasks. "
         "When board is omitted, uses the only board of the workspace or the one with default: true in _meta.yaml."
@@ -129,7 +132,14 @@ def task_create(draft: dict[str, Any], board: str | None = None) -> dict[str, An
     role_contracts = load_role_contracts_from_layout(project_root)
     people = assignable_ids(load_team_roster_from_layout(project_root))
     return _git_task_result(
-        store.create(draft, allowed=allowed, role_contracts=role_contracts, people=people), store
+        store.create(
+            draft,
+            allowed=allowed,
+            role_contracts=role_contracts,
+            people=people,
+            resource_actions=_resource_actions(store),
+        ),
+        store,
     )
 
 
@@ -166,12 +176,13 @@ def task_inspect(key: str, board: str | None = None, max_chars: int = 2500) -> d
 @mcp.tool(
     name="task.update",
     description=(
-        "Patch fields of an existing git task (title, priority, sprint, assignee, role, observers, components, tags, "
+        "Patch fields of an existing git task (title, priority, sprint, assignee, role, observers, components, tags, resources, "
         "links, context_files, body sections). patch.sections REPLACES a section's whole text; "
         "patch.append_sections ({header: text}) APPENDS text to the end of a section and keeps what is there — "
         "use it to add a block (e.g. «Наследование» into «Контекст») without losing existing text. "
         "The resulting task must have one known role with a "
         "configured contract. Hard-rejects unknown components/tags, unknown sprint, "
+        "resources outside domains/project/resources (each item «<resource>: <action>»), "
         "and assignee/observers outside team roster ids. "
         "Hard-rejects context_files that are missing or outside reusable knowledge dirs. "
         "For status changes use task.set_status. Does not commit/push. "
@@ -185,7 +196,14 @@ def task_update(key: str, patch: dict[str, Any], board: str | None = None) -> di
     role_contracts = load_role_contracts_from_layout(project_root)
     people = assignable_ids(load_team_roster_from_layout(project_root))
     return _git_task_result(
-        store.update(key, patch, allowed=allowed, role_contracts=role_contracts, people=people),
+        store.update(
+            key,
+            patch,
+            allowed=allowed,
+            role_contracts=role_contracts,
+            people=people,
+            resource_actions=_resource_actions(store),
+        ),
         store,
     )
 
@@ -194,14 +212,18 @@ def task_update(key: str, patch: dict[str, Any], board: str | None = None) -> di
     name="task.set_status",
     description=(
         "Change a git task status with transition validation (open/in_progress/need_info/closed). "
-        "Closing sets resolution=fixed; reopening to open clears it. Rejects disallowed transitions. "
+        "Closing sets resolution: done by default, or declined for a justified refusal "
+        "(pass resolution only with target=closed); reopening to open clears it. "
+        "Rejects disallowed transitions. "
         "Does not commit/push. When board is omitted, infers it from the task key."
     ),
 )
-def task_set_status(key: str, target: str, board: str | None = None) -> dict[str, Any]:
+def task_set_status(
+    key: str, target: str, resolution: str | None = None, board: str | None = None
+) -> dict[str, Any]:
     project_root = default_project_root()
     store = _task_store(project_root, board, key)
-    return _git_task_result(store.set_status(key, target), store)
+    return _git_task_result(store.set_status(key, target, resolution=resolution), store)
 
 
 @mcp.tool(
@@ -251,7 +273,7 @@ def task_comment(key: str, text: str, board: str | None = None) -> dict[str, Any
     description=(
         "Assemble the working context for one git task: project_map (domains/project/INDEX.md — project facts "
         "and risk steps), resources (summary of domains/project/resources: each thing with its actions — reach, reversibility, commands and the risk-table decision allow/ask/deny), "
-        "the task fields/sections, "
+        "the task fields/sections, task_resources (the task's resources with the decision of each action), "
         "the configured role contract, context_files (read from the workspace working tree), "
         "shallow summaries of linked tasks, and incoming_links (tasks of the board that link to this one, "
         "e.g. a task that revises its decision). Read-only; no Tracker, no AI_CONTEXT parsing, no git show. "
@@ -265,6 +287,11 @@ def context_build(key: str, board: str | None = None) -> dict[str, Any]:
     return build_task_context(
         project_root, key, board=resolved_board, role_contracts=role_contracts
     )
+
+
+def _resource_actions(store: GitTaskStore) -> dict[str, dict[str, str]]:
+    resources, _ = load_resources(store.knowledge_root)
+    return resource_actions(resources)
 
 
 def _git_task_result(task: Any, store: GitTaskStore) -> dict[str, Any]:

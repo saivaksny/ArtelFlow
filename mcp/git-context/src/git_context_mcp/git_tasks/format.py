@@ -13,6 +13,8 @@ KEY_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]*-[0-9A-Za-z]+$")
 
 DEFAULT_STATUSES = ("open", "in_progress", "need_info", "closed")
 DEFAULT_PRIORITIES = ("low", "normal", "high")
+# Исход закрытой задачи. fixed — прежнее значение, читается как done.
+RESOLUTIONS = ("done", "declined")
 
 # Machine body sections: rendered from task attributes, not stored in task.sections.
 LINKS_SECTION = "Связи"
@@ -43,6 +45,7 @@ FRONTMATTER_ORDER = (
     "observers",
     "components",
     "tags",
+    "resources",
     "created_at",
     "updated_at",
     "resolution",
@@ -153,6 +156,7 @@ class TaskFile:
     observers: list[str] = field(default_factory=list)
     components: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
+    resources: list[str] = field(default_factory=list)
     links: list[TaskLink] = field(default_factory=list)
     context_files: list[ContextFile] = field(default_factory=list)
     created_at: str | None = None
@@ -181,6 +185,7 @@ class TaskFile:
             observers=_str_list(data.get("observers"), "observers"),
             components=_str_list(data.get("components"), "components"),
             tags=_str_list(data.get("tags"), "tags"),
+            resources=resource_list(data.get("resources")),
             links=[],
             context_files=[],
             created_at=_optional_str(data.get("created_at")),
@@ -202,6 +207,7 @@ class TaskFile:
             "observers": list(self.observers),
             "components": list(self.components),
             "tags": list(self.tags),
+            "resources": list(self.resources),
             "created_at": self.created_at,
             "updated_at": self.updated_at,
             "resolution": self.resolution,
@@ -239,7 +245,11 @@ def parse_task(text: str) -> TaskFile:
 
 
 def serialize_task(task: TaskFile) -> str:
-    frontmatter = dump_yaml(task.to_frontmatter_dict()).strip("\n")
+    data = task.to_frontmatter_dict()
+    if not data["resources"]:
+        # Поле появилось позже остальных: пустое не пишем, чтобы старые карточки не менялись.
+        del data["resources"]
+    frontmatter = dump_yaml(data).strip("\n")
     parts = ["---", frontmatter, "---", ""]
     # Machine sections: written only when non-empty, before human sections.
     if task.links:
@@ -435,6 +445,24 @@ def _str_list(raw: Any, field_name: str) -> list[str]:
     for index, item in enumerate(raw):
         if not isinstance(item, str) or not item.strip():
             raise GitTaskError(f"{field_name}[{index}] must be a non-empty string.")
+        values.append(item.strip())
+    return values
+
+
+def resource_list(raw: Any) -> list[str]:
+    """Ссылки «<ресурс>: <действие>». YAML без кавычек читает такую строку как
+    словарь из одной пары — её принимаем так же, как строку."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise GitTaskError("resources must be a list.")
+    values: list[str] = []
+    for index, item in enumerate(raw):
+        if isinstance(item, dict) and len(item) == 1:
+            name, action = next(iter(item.items()))
+            item = f"{name}: {action}"
+        if not isinstance(item, str) or not item.strip():
+            raise GitTaskError(f"resources[{index}] must be a string «<ресурс>: <действие>».")
         values.append(item.strip())
     return values
 
