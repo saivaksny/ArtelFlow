@@ -23,3 +23,6 @@ tags:
   - value: "release"
     label: "публикация"
     description: "Выход ArtelFlow наружу."
+  - value: "research"
+    label: "исследование"
+    description: "Изучение сторонних практик и наброски."
