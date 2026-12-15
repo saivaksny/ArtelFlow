@@ -14,7 +14,7 @@ board:
 status_workflow:
   purpose: "Правила смены статуса git-задачи."
   field: "status"
-  tool: "task.set_status(key, target)"
+  tool: "task.set_status(key, target, resolution)"   # resolution — только при закрытии: done (по умолчанию) или declined
   workflow_reference: "core/workflows/task-lifecycle.md"
   note: "Агент нативно ведёт статус по событиям lifecycle через task.set_status; закрытие предлагает пользователю."
   statuses:
