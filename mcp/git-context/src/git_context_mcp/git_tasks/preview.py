@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import GitTaskError
-from ..project_map import split_resource_ref
+from ..project_map import ref_decision
 from . import validate
 from .format import DEFAULT_PRIORITIES, BoardMeta, ContextFile, resource_list, validate_priority
 from .store import DRAFT_SECTION_MAP
@@ -111,8 +111,7 @@ def build_task_preview(
 def _with_decision(ref: str, actions: dict[str, dict[str, str]] | None) -> str:
     if actions is None:
         return ref
-    name, action = split_resource_ref(ref)
-    return f"{ref} ({actions.get(name, {}).get(action or '', 'deny')})"
+    return f"{ref} ({ref_decision(ref, actions)})"
 
 
 def _opt(value: Any) -> str | None:

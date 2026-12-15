@@ -10,6 +10,7 @@ from ..project_map import (
     PROJECT_MAP_PATH,
     load_project_map,
     load_resources,
+    ref_decision,
     resource_actions,
     split_resource_ref,
 )
@@ -74,8 +75,7 @@ def _task_resources(task: TaskFile, actions: dict[str, dict[str, str]]) -> list[
     items: list[dict[str, Any]] = []
     for ref in task.resources:
         name, action = split_resource_ref(ref)
-        decision = actions.get(name, {}).get(action or "", "deny")
-        items.append({"resource": name, "action": action, "decision": decision})
+        items.append({"resource": name, "action": action, "decision": ref_decision(ref, actions)})
     return items
 
 

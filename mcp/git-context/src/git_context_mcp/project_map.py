@@ -116,6 +116,12 @@ def resource_actions(resources: list[dict[str, Any]]) -> dict[str, dict[str, str
     }
 
 
+def ref_decision(ref: str, actions: dict[str, dict[str, str]]) -> str:
+    """Решение строки «ресурс: действие»; неизвестный ресурс или действие — худший случай."""
+    name, action = split_resource_ref(ref)
+    return actions.get(name, {}).get(action or "", "deny")
+
+
 def split_resource_ref(ref: str) -> tuple[str, str | None]:
     """«prod-db: миграция схемы» -> ("prod-db", "миграция схемы"); без действия — (имя, None)."""
     name, sep, action = ref.partition(":")
