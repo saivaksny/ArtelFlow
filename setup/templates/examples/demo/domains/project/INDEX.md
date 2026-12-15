@@ -20,6 +20,8 @@ ArtelFlow — правила и инструменты для команды, г
 
 Один репозиторий — ArtelFlow. Тесты: `uv run pytest` в `mcp/git-context`, `pytest adapters/tests setup/tests`.
 
+Роли по папкам: `mcp/`, `adapters/`, `setup/` — backend-разработчик, это код; `core/` — ведущий, это инструкции флоу. Остальное общее.
+
 ## Как код доходит до пользователей
 
 Push в `main`, CI на Ubuntu, macOS и Windows. Пользователь ставит по `INSTALL.md`.
