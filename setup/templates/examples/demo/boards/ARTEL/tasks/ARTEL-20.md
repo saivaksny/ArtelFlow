@@ -2,7 +2,7 @@
 key: ARTEL-20
 board: ARTEL
 title: 'Исполнитель по карточке: выжимка и стоп по порогу'
-status: in_progress
+status: closed
 priority: normal
 sprint: null
 assignee: andrey
@@ -14,7 +14,7 @@ components:
 tags: []
 created_at: '2026-12-15'
 updated_at: '2026-12-16'
-resolution: null
+resolution: done
 ---
 
 ## Связи
