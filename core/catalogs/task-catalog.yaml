@@ -114,7 +114,7 @@ fields:
     required: false
     source: "domains/project/resources/*.md в workspace"
     item_format: "<ресурс>: <действие> — имя файла ресурса и действие из его actions"
-    note: "Что задача меняет. Решение действия (allow/ask/deny) включает шаги проверки: core/catalogs/task-fields.md, «Маршрут». MCP отклоняет ресурс или действие вне workspace."
+    note: "Что задача меняет. Решение действия (allow/ask/deny) включает шаги проверки: core/workflows/change-and-check.md, «Маршрут». MCP отклоняет ресурс или действие вне workspace."
 
   links:
     kind: task_relation_list
