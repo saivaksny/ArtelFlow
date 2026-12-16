@@ -30,3 +30,12 @@ def make_key(board: str, number: int) -> str:
     if type(number) is not int or number < 1:
         raise GitTaskError("Task number must be a positive integer.")
     return f"{board.strip()}-{number}"
+
+
+def make_child_key(parent: str, number: int) -> str:
+    """Build a child key <parent>.M for a step of a parent task."""
+    if not isinstance(parent, str) or not parent.strip() or "." in parent:
+        raise GitTaskError("Child key needs a top-level parent key.")
+    if type(number) is not int or number < 1:
+        raise GitTaskError("Child number must be a positive integer.")
+    return f"{parent.strip()}.{number}"

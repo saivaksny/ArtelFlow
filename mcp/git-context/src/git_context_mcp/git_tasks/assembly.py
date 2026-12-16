@@ -14,7 +14,7 @@ from ..project_map import (
     resource_actions,
     split_resource_ref,
 )
-from .format import TaskFile
+from .format import TaskFile, parent_key
 from .store import GitTaskStore
 
 
@@ -38,6 +38,9 @@ def build_task_context(
         raise GitTaskError("Role contracts are required to build task context.")
 
     warnings: list[str] = []
+    parent = _parent_payload(store, task)
+    if parent is None and parent_key(task.key) is not None:
+        warnings.append(f"Родитель {parent_key(task.key)} не найден: цель и ограничения целого неизвестны.")
     project_map = load_project_map(repo.repo_path)
     if project_map is None:
         warnings.append(
@@ -64,9 +67,30 @@ def build_task_context(
         "task": _task_payload(task),
         "task_resources": _task_resources(task, resource_actions(resources)),
         "context_files": _load_context_files(repo, task),
+        "parent": parent,
         "links": _shallow_links(store, task),
         "incoming_links": _incoming_links(store, task),
         "warnings": warnings,
+    }
+
+
+PARENT_SECTIONS = ("Описание", "Ограничения", "Итог")
+
+
+def _parent_payload(store: GitTaskStore, task: TaskFile) -> dict[str, Any] | None:
+    """Goal, constraints and Итог of the parent for a child task (key <parent>.M)."""
+    key = parent_key(task.key)
+    if key is None:
+        return None
+    try:
+        parent = store.read(key)
+    except GitTaskError:
+        return None
+    return {
+        "key": parent.key,
+        "title": parent.title,
+        "status": parent.status,
+        "sections": {h: parent.sections[h] for h in PARENT_SECTIONS if parent.sections.get(h)},
     }
 
 

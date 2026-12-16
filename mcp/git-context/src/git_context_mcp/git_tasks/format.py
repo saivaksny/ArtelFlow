@@ -9,7 +9,8 @@ from ..yaml_support import dump_yaml, load_yaml
 
 
 # Key = <BOARD>-<suffix>. New tasks use digits; ULID suffixes are accepted for legacy tasks.
-KEY_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]*-[0-9A-Za-z]+$")
+# Child (step of a parent task) key = <BOARD>-<N>.<M>: two levels only, the third is rejected.
+KEY_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]*-(?:[0-9]+\.[0-9]+|[0-9A-Za-z]+)$")
 
 DEFAULT_STATUSES = ("open", "in_progress", "need_info", "closed")
 DEFAULT_PRIORITIES = ("low", "normal", "high")
@@ -71,9 +72,16 @@ def normalize_key(key: Any) -> str:
     if not KEY_RE.fullmatch(normalized):
         raise GitTaskError(
             f"Unsafe task key: {key!r}. Expected <BOARD>-<suffix>, "
-            "for example MAIN-01J9X8ZK7QF or MAIN-45."
+            "for example MAIN-01J9X8ZK7QF, MAIN-45 or the child key MAIN-45.2 "
+            "(task levels: parent and atomic only)."
         )
     return normalized
+
+
+def parent_key(key: str) -> str | None:
+    """Key of the parent for a child key <BOARD>-<N>.<M>; None for a top-level key."""
+    normalized = normalize_key(key)
+    return normalized.rsplit(".", 1)[0] if "." in normalized else None
 
 
 def validate_priority(priority: Any) -> str:
