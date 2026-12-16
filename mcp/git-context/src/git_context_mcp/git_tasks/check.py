@@ -16,7 +16,7 @@ from ..paths import workspace_path
 from ..project_map import load_resources, resource_actions
 from ..team_roster import assignable_ids, load_team_roster_from_layout
 from . import validate
-from .format import DEFAULT_PRIORITIES, DEFAULT_STATUSES, parse_task, parent_key
+from .format import DEFAULT_PRIORITIES, DEFAULT_STATUSES, parent_key, parse_task
 
 BOARDS_DIRNAME = "boards"
 REQUIRED = ("key", "board", "title", "status", "role", "created_at", "updated_at")
