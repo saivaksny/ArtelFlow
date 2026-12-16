@@ -84,7 +84,12 @@ def build_task_preview(
             "Контекстные файлы: " + ", ".join(entry.path for entry in context_files)
         )
     lines.append("Knowledge gate: проверь reusable knowledge до создания задачи.")
-    lines.append("Ключ: будет сгенерирован при создании (<BOARD>-N).")
+    parent = _opt(draft.get("parent"))
+    if parent:
+        lines.append(f"Родитель: {parent}")
+        lines.append(f"Ключ: будет сгенерирован при создании ({parent}.M).")
+    else:
+        lines.append("Ключ: будет сгенерирован при создании (<BOARD>-N).")
     living_context = _living_context(meta, allowed, role_contracts, team_roster)
     # ресурс -> {действие: решение}: из них берутся строки поля resources
     living_context["valid_resources"] = resource_actions or {}

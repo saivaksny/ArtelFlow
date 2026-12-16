@@ -14,19 +14,21 @@ from .format import (
     TaskFile,
     TaskLink,
     normalize_key,
+    parent_key,
     parse_meta,
     parse_task,
     serialize_meta,
     serialize_task,
     validate_priority,
 )
-from .ids import make_key
+from .ids import make_child_key, make_key
 
 
 META_FILENAME = "_meta.yaml"
 TASKS_DIRNAME = "tasks"
 BOARDS_DIRNAME = "boards"
 COMMENTS_SECTION = "Комментарии"
+PARENT_LINK_REASON = "шаг родителя"
 CONTEXT_FILE_DIR_PREFIXES = ("domains/", "research/", "artifacts/")
 
 # Draft body field -> canonical section header.
@@ -155,7 +157,23 @@ class GitTaskStore:
         if people is not None:
             validate.validate_people(assignee, observers, people)
 
-        key, next_task_number = self._allocate_task_key(meta)
+        parent = _opt(draft.get("parent"))
+        links = [TaskLink.from_dict(item) for item in (draft.get("links") or [])]
+        if parent is None:
+            key, next_task_number = self._allocate_task_key(meta)
+        else:
+            key = self._allocate_child_key(parent)
+            next_task_number = None
+            if not any(_link_target(link) == parent for link in links):
+                links.insert(
+                    0,
+                    TaskLink(
+                        to=f"[[{parent}]]",
+                        type="relates",
+                        reason=PARENT_LINK_REASON,
+                        read_policy="required",
+                    ),
+                )
         today_str = (today or date.today()).isoformat()
         context_files = [
             ContextFile.from_dict(item) for item in (draft.get("context_files") or [])
@@ -175,7 +193,7 @@ class GitTaskStore:
             components=components,
             tags=tags,
             resources=resources,
-            links=[TaskLink.from_dict(item) for item in (draft.get("links") or [])],
+            links=links,
             context_files=context_files,
             created_at=today_str,
             updated_at=today_str,
@@ -183,8 +201,9 @@ class GitTaskStore:
             sections=_sections_from_draft(draft),
         )
         self.write(task)
-        meta.next_task_number = next_task_number
-        self.write_meta(meta)
+        if next_task_number is not None:
+            meta.next_task_number = next_task_number
+            self.write_meta(meta)
         return task
 
     def update(
@@ -316,6 +335,24 @@ class GitTaskStore:
                 return key, number + 1
             number += 1
 
+    def _allocate_child_key(self, parent: str) -> str:
+        """Next free <parent>.M. The parent must exist on this board and be top-level."""
+        parent = normalize_key(parent)
+        if parent_key(parent) is not None:
+            raise GitTaskError(
+                f"Third task level is not allowed: {parent} is itself a child. "
+                "Levels: parent and atomic; split the step into siblings under the same parent."
+            )
+        if not self.task_path(parent).exists():
+            raise GitTaskError(f"Parent task not found: {parent}")
+        number = 1
+        if self.tasks_dir.exists():
+            for path in self.tasks_dir.glob(f"{parent}.*.md"):
+                suffix = path.stem.removeprefix(f"{parent}.")
+                if suffix.isdigit():
+                    number = max(number, int(suffix) + 1)
+        return make_child_key(parent, number)
+
     def _max_numeric_task_number(self, board: str) -> int:
         if not self.tasks_dir.exists():
             return 0
@@ -360,6 +397,10 @@ class GitTaskStore:
                 f"context_files path must stay inside workspace: {raw_path}"
             )
         return target
+
+
+def _link_target(link: TaskLink) -> str:
+    return link.to.strip().removeprefix("[[").removesuffix("]]").strip()
 
 
 def _apply_status(task: TaskFile, target: Any, resolution: Any = None) -> None:

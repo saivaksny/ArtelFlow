@@ -14,7 +14,7 @@ from ..project_map import (
     resource_actions,
     split_resource_ref,
 )
-from .format import TaskFile
+from .format import TaskFile, parent_key
 from .store import GitTaskStore
 
 
@@ -64,9 +64,27 @@ def build_task_context(
         "task": _task_payload(task),
         "task_resources": _task_resources(task, resource_actions(resources)),
         "context_files": _load_context_files(repo, task),
+        "parent": _parent_payload(store, task),
         "links": _shallow_links(store, task),
         "incoming_links": _incoming_links(store, task),
         "warnings": warnings,
+    }
+
+
+PARENT_SECTIONS = ("Описание", "Ограничения", "Итог")
+
+
+def _parent_payload(store: GitTaskStore, task: TaskFile) -> dict[str, Any] | None:
+    """Goal, constraints and Итог of the parent for a child task (key <parent>.M)."""
+    key = parent_key(task.key)
+    if key is None:
+        return None
+    parent = store.read(key)
+    return {
+        "key": parent.key,
+        "title": parent.title,
+        "status": parent.status,
+        "sections": {h: parent.sections[h] for h in PARENT_SECTIONS if parent.sections.get(h)},
     }
 
 

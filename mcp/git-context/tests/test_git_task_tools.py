@@ -631,3 +631,71 @@ def test_check_cards_sees_changed_cards_in_nested_workspace(tmp_path, monkeypatc
     _, card = _call("task.create", {"draft": {"title": "Первая", "role": "devops-инженер"}})
     subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
     assert Path(card["path"]).resolve() in changed_task_files(knowledge_root)
+
+
+def test_child_keys_board_lookup_levels_and_context(tmp_path, monkeypatch) -> None:
+    from git_context_mcp.git_tasks.check import check_cards
+
+    project_root = _layout(tmp_path, monkeypatch)
+    role = "devops-инженер"
+    _, parent = _call(
+        "task.create",
+        {
+            "draft": {
+                "title": "Родитель",
+                "role": role,
+                "description": "Цель целого.",
+                "constraints": ["Общий контракт."],
+            }
+        },
+    )
+    _call("task.update", {"key": parent["key"], "patch": {"sections": {"Итог": "Решено X."}}})
+    _, first = _call("task.create", {"draft": {"title": "Шаг 1", "role": role, "parent": parent["key"]}})
+    _, second = _call("task.create", {"draft": {"title": "Шаг 2", "role": role, "parent": parent["key"]}})
+    assert first["key"] == f"{parent['key']}.1"
+    assert second["key"] == f"{parent['key']}.2"
+
+    _, got = _call("task.get", {"key": first["key"]})
+    assert got["board"] == "DEMO" and got["links"][0]["to"] == f"[[{parent['key']}]]"
+    assert got["links"][0]["read_policy"] == "required"
+    _, progressed = _call("task.set_status", {"key": first["key"], "target": "in_progress"})
+    assert progressed["status"] == "in_progress"
+
+    _, context = _call("context.build", {"key": first["key"]})
+    assert context["parent"]["key"] == parent["key"]
+    assert context["parent"]["sections"]["Описание"] == "Цель целого."
+    assert "Общий контракт." in context["parent"]["sections"]["Ограничения"]
+    assert context["parent"]["sections"]["Итог"] == "Решено X."
+    _, top = _call("context.build", {"key": parent["key"]})
+    assert top["parent"] is None
+
+    # счётчик доски не тронут шагами
+    _, nxt = _call("task.create", {"draft": {"title": "Следующая", "role": role}})
+    assert nxt["key"] == f"DEMO-{int(parent['key'].split('-')[1]) + 1}"
+
+    # третий уровень отклоняется
+    try:
+        _call("task.create", {"draft": {"title": "Внук", "role": role, "parent": first["key"]}})
+    except Exception as exc:
+        assert "Third task level" in str(exc)
+    else:
+        raise AssertionError("third level accepted")
+    try:
+        _call("task.get", {"key": f"{first['key']}.1"})
+    except Exception as exc:
+        assert "Unsafe task key" in str(exc)
+    else:
+        raise AssertionError("three-part key accepted")
+
+    report = check_cards(project_root, only_changed=False)
+    assert report.errors == []
+
+    # шаг без связи с родителем и шаг без родителя ловит check-cards
+    path = Path(first["path"])
+    text = path.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace(f"[[{parent['key']}]] relates", f"[[{nxt['key']}]] relates"), encoding="utf-8"
+    )
+    assert any("нет связи с родителем" in e for e in check_cards(project_root).errors)
+    Path(parent["path"]).unlink()
+    assert any("родитель" in e and "не найден" in e for e in check_cards(project_root).errors)

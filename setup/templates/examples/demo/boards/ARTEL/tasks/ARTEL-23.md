@@ -2,7 +2,7 @@
 key: ARTEL-23
 board: ARTEL
 title: 'MCP: дочерние ключи задач'
-status: open
+status: in_progress
 priority: normal
 sprint: null
 assignee: andrey
@@ -12,7 +12,7 @@ components:
   - MCP
 tags: []
 created_at: '2026-12-15'
-updated_at: '2026-12-15'
+updated_at: '2026-12-16'
 resolution: null
 ---
 
@@ -42,3 +42,11 @@ git-context MCP присваивает дочерним задачам ключ�
 
 - Правила, по которым ставятся значения полей, — ARTEL-15.
 - Статусы задачи.
+
+## Ограничения
+
+## Итог
+
+## Комментарии
+
+- 2026-12-16: Готово в PR ветки ARTEL-23-child-keys: черновик с `parent` даёт ключ `<родитель>.M` и связь relates «шаг родителя» (read: required); третий уровень отклоняется; context.build возвращает `parent` (Описание, Ограничения, Итог); check-cards проверяет родителя и связь.

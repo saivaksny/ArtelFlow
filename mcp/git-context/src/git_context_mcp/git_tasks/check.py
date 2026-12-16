@@ -16,7 +16,7 @@ from ..paths import workspace_path
 from ..project_map import load_resources, resource_actions
 from ..team_roster import assignable_ids, load_team_roster_from_layout
 from . import validate
-from .format import DEFAULT_PRIORITIES, DEFAULT_STATUSES, parse_task
+from .format import DEFAULT_PRIORITIES, DEFAULT_STATUSES, parse_task, parent_key
 
 BOARDS_DIRNAME = "boards"
 REQUIRED = ("key", "board", "title", "status", "role", "created_at", "updated_at")
@@ -134,6 +134,15 @@ def _check_file(
             check()
         except AgentContextError as exc:
             errors.append(f"{name}: {exc}")
+
+    parent = parent_key(task.key)
+    if parent is not None:
+        if parent not in existing:
+            errors.append(f"{name}: родитель {parent} не найден")
+        elif not any(
+            link.to.removeprefix("[[").removesuffix("]]") == parent for link in task.links
+        ):
+            errors.append(f"{name}: нет связи с родителем {parent}")
 
     for link in task.links:
         target = link.to.removeprefix("[[").removesuffix("]]")

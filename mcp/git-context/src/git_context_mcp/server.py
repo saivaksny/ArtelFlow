@@ -116,6 +116,9 @@ def task_prepare(draft: dict[str, Any], board: str | None = None) -> dict[str, A
         "Create a git task file boards/<BOARD>/tasks/<KEY>.md from a reviewed draft. "
         "Use only after task.prepare returned a preview and the user confirmed. "
         "Generates a numeric key <BOARD>-N from board meta; if the number is occupied, uses the next free N+1. "
+        "draft.parent (a top-level key of the same board) makes the task a step: key <parent>.M with the next free M, "
+        "a link «relates — шаг родителя (read: required)» to the parent is added, the board counter is untouched; "
+        "a parent that is itself a step is rejected (two levels only). "
         "Defaults priority to normal and sprint to current_sprint when the draft has no sprint key "
         "(backlog only with explicit sprint: null); hard-rejects an unknown priority, missing/unknown role, "
         "unknown components/tags, unknown sprint, and assignee/observers outside team roster ids, "
@@ -276,7 +279,8 @@ def task_comment(key: str, text: str, board: str | None = None) -> dict[str, Any
         "the task fields/sections, task_resources (the task's resources with the decision of each action), "
         "the configured role contract, context_files (read from the workspace working tree), "
         "shallow summaries of linked tasks, and incoming_links (tasks of the board that link to this one, "
-        "e.g. a task that revises its decision). Read-only; no Tracker, no AI_CONTEXT parsing, no git show. "
+        "e.g. a task that revises its decision), and for a step <parent>.M the parent: goal (Описание), "
+        "constraints (Ограничения) and Итог. Read-only; no Tracker, no AI_CONTEXT parsing, no git show. "
         "When board is omitted, infers it from the task key."
     ),
 )
