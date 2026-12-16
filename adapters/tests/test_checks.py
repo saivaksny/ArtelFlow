@@ -138,7 +138,9 @@ def test_session_hook_names_folders(tmp_path: Path) -> None:
     assert (tmp_path / "ws").resolve().as_posix() in context
     assert "## Кто ты" in context  # core/AGENTS.md
     assert "# Роль: ведущий" in context  # роль ведущего приходит вместе с ним
-    assert "Модели уровней на этой платформе" in context and "strong — opus" in context
+    import build
+
+    assert build.models_line(json.loads(build.read(build.MANIFEST))["models"]) in context  # та же строка, что у Codex
     assert "не заполнено" not in context.split("Правила ArtelFlow")[0]
 
     project_map = tmp_path / "ws" / "domains" / "project" / "INDEX.md"

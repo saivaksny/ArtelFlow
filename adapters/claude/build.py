@@ -145,8 +145,10 @@ def build(config):
     if "mcp" in config:
         files[PLUGIN / ".mcp.json"] = json.dumps({"mcpServers": config["mcp"]}, ensure_ascii=False, indent=2) + "\n"
     session = [files.get(PLUGIN / "core" / name) for name in SESSION_FILES]
+    if all(text is not None for text in session) and "models" in config:
+        session.append(models_line(config["models"]))  # хук добавляет её к роли
     if all(text is not None for text in session) and sum(map(len, session)) > AGENTS_LIMIT:
-        sys.exit(f"core/AGENTS.md и роль ведущего: {sum(map(len, session))} символов, "
+        sys.exit(f"core/AGENTS.md, роль ведущего и строка моделей: {sum(map(len, session))} символов, "
                  f"хук SessionStart передаёт не больше {AGENTS_LIMIT}")
     return files
 
