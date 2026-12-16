@@ -2,7 +2,7 @@
 key: ARTEL-30.2
 board: ARTEL
 title: change-and-check вместо work-in-branch, «Маршрут» — в нём
-status: in_progress
+status: closed
 priority: high
 sprint: null
 assignee: andrey
@@ -13,7 +13,7 @@ components:
 tags: []
 created_at: '2026-12-16'
 updated_at: '2026-12-16'
-resolution: null
+resolution: done
 ---
 
 ## Связи
@@ -57,5 +57,7 @@ resolution: null
 Проверки: тесты MCP (88), адаптеров и установки (25), сборка плагина, `check-cards`; ссылок на `work-in-branch` в `core/` и `adapters/` нет.
 
 Решение в роли: в описании PR больше нет «остальных карточек» — одна задача, один PR; вторую карточку в ветке заменило правило «правка, без которой задача не работает, — часть этой задачи».
+
+Приёмка: критерии выполнены, ревьюер — одно замечание (ссылка в `task-catalog.yaml`), исправлено; PR #19 влит 2026-12-16, закрытие подтвердил оператор.
 
 ## Комментарии
