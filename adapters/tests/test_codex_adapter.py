@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -19,6 +20,9 @@ def test_agents_block_is_added_replaced_and_removed() -> None:
     assert install.merged_agents(install.agents_block(), None) is None
     assert ".artelflow.json" in install.agents_block()
     assert "# Роль: ведущий" in install.agents_block()  # основная сессия — ведущий
+    assert "Модели уровней на этой платформе" in install.agents_block() and "strong — gpt-5.5" in install.agents_block()
+    tiers = json.loads((ARTELFLOW / "core" / "catalogs" / "models.json").read_text(encoding="utf-8"))["tiers"]
+    assert set(json.loads(install.MODELS.read_text(encoding="utf-8"))) == set(tiers)
 
 
 def test_block_goes_to_global_agents_and_leaves_project(tmp_path) -> None:

@@ -1,0 +1,5 @@
+{
+  "strong": "gpt-5.5",
+  "medium": "gpt-5.4",
+  "cheap": "gpt-5.4-mini"
+}

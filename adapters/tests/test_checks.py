@@ -138,6 +138,9 @@ def test_session_hook_names_folders(tmp_path: Path) -> None:
     assert (tmp_path / "ws").resolve().as_posix() in context
     assert "## Кто ты" in context  # core/AGENTS.md
     assert "# Роль: ведущий" in context  # роль ведущего приходит вместе с ним
+    import build
+
+    assert build.models_line(json.loads(build.read(build.MANIFEST))["models"]) in context  # та же строка, что у Codex
     assert "не заполнено" not in context.split("Правила ArtelFlow")[0]
 
     project_map = tmp_path / "ws" / "domains" / "project" / "INDEX.md"
@@ -147,3 +150,27 @@ def test_session_hook_names_folders(tmp_path: Path) -> None:
     out = subprocess.run([sys.executable, str(hook)], capture_output=True, env=env, check=True)
     places = json.loads(out.stdout.decode("utf-8"))["hookSpecificOutput"]["additionalContext"].split("Правила ArtelFlow")[0]
     assert "не заполнено: Что это, Стадия, Код, Как код доходит до пользователей" in places
+
+
+def test_models_cover_roles_and_agents() -> None:
+    import yaml
+
+    models = json.loads((ARTELFLOW / "core" / "catalogs" / "models.json").read_text(encoding="utf-8"))
+    catalog = yaml.safe_load((ARTELFLOW / "core" / "catalogs" / "task-catalog.yaml").read_text(encoding="utf-8"))
+    roles = {item["value"] for item in catalog["fields"]["role"]["allowed_values"]}
+    agents = {path.stem for path in (ARTELFLOW / "core" / "agents").glob("*.md")}
+    assert set(models["roles"]) == roles
+    assert set(models["agents"]) == agents
+    assert set(models["roles"].values()) <= set(models["tiers"]) | {"session"}
+    assert set(models["agents"].values()) <= set(models["tiers"])
+
+
+def test_build_gives_agents_their_model() -> None:
+    import build
+
+    config = json.loads(build.read(build.MANIFEST))
+    files = build.build(config)
+    assert "\nmodel: opus\n" in files[build.PLUGIN / "agents" / "reviewer.md"]
+    assert "\nmodel: sonnet\n" in files[build.PLUGIN / "agents" / "audit-checker.md"]
+    mapping = json.loads(files[build.PLUGIN / "core" / "catalogs" / "platform-models.json"])
+    assert set(mapping) == set(json.loads(build.read(build.MODELS))["tiers"])

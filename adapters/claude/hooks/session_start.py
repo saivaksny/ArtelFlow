@@ -17,6 +17,7 @@ from risk import artelflow_home, find_marker, workspace_dir  # noqa: E402
 
 AGENTS = PLUGIN / "core" / "AGENTS.md"
 LEAD = PLUGIN / "core" / "roles" / "lead-agent.md"  # основная сессия — всегда ведущий
+PLATFORM_MODELS = PLUGIN / "core" / "catalogs" / "platform-models.json"  # уровень → модель Claude, кладёт сборка
 MAP = "domains/project/INDEX.md"
 GAP_MARK = "> не заполнено"
 
@@ -53,6 +54,15 @@ def map_gaps(path: Path) -> list[str]:
     return gaps
 
 
+def models_line() -> str:
+    """Та же строка, что build.models_line: какая модель у каждого уровня."""
+    if not PLATFORM_MODELS.is_file():
+        return ""
+    mapping = json.loads(PLATFORM_MODELS.read_text(encoding="utf-8"))
+    pairs = ", ".join(f"{tier} — {model}" for tier, model in mapping.items())
+    return f"\n\nМодели уровней на этой платформе (уровни ролей и агентов — `core/catalogs/models.json`): {pairs}."
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     text = AGENTS.read_text(encoding="utf-8")
@@ -60,7 +70,7 @@ def main() -> int:
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",
         "additionalContext": f"Папки ArtelFlow этого проекта:\n{places()}\n\nПравила ArtelFlow (core/AGENTS.md):\n\n{text}"
-                             f"\n\nТвоя роль (core/roles/lead-agent.md):\n\n{lead}",
+                             f"\n\nТвоя роль (core/roles/lead-agent.md):\n\n{lead}{models_line()}",
     }}, ensure_ascii=False))
     return 0
 

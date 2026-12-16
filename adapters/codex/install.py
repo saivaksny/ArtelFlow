@@ -66,8 +66,12 @@ def absolute_core(text: str) -> str:
     return re.sub(r"(?<![\w/.$])core/", core + "/", text)
 
 
+MODELS = Path(__file__).resolve().parent / "models.json"  # уровень → модель Codex
+
+
 def agents_block() -> str:
     text = "\n\n".join(build.read(build.SOURCE / name).rstrip() for name in build.SESSION_FILES)
+    text += "\n\n" + build.models_line(json.loads(build.read(MODELS)))
     header = (
         "Правила ArtelFlow действуют только в проекте, где в корне репозитория есть `.artelflow.json`; "
         "в остальных проектах этот блок не применяй.\n"
