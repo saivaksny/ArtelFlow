@@ -18,7 +18,7 @@
 
 ## Куда смотреть
 
-- Пути `core/`, `adapters/`, `mcp/`, `setup/` — от папки ArtelFlow; `boards/`,
+- Пути `core/`, `adapters/`, `mcp/`, `setup/`, `errors/` — от папки ArtelFlow; `boards/`,
   `domains/`, `research/` — от workspace. Обе папки названы в начале сессии или в
   `.artelflow.json` корня проекта (поля `artelflow` и `workspace`).
 - Карта проекта — `domains/project/INDEX.md` workspace; контекст задачи собирает

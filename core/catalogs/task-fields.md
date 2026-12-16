@@ -1,8 +1,7 @@
 # Поля задачи
 
-Схема и роли: `task-catalog.yaml`. Данные проекта — в workspace: команда —
-`domains/project/team.md`, компоненты и теги — `domains/project/values.yaml`, спринты —
-`boards/<BOARD>/_meta.yaml`. Значения там нет — спроси пользователя.
+Схема и роли: `task-catalog.yaml`. Откуда брать значения — `core/catalogs/INDEX.md`,
+«Правило».
 
 ## Постановка
 

@@ -4,7 +4,7 @@ purpose: "Схема git-задачи (boards/<BOARD>/tasks/<KEY>.md): поля,
 
 usage_rules:
   - "Это схема для MCP: поля, допустимые значения, статусы, переходы, связи. Как заполнять поля — core/catalogs/task-fields.md; какую роль выбрать — core/roles/INDEX.md."
-  - "Здесь схема, одна для всех проектов. Данные проекта — в его workspace: команда — domains/project/team.md, компоненты и теги — domains/project/values.yaml, спринты — boards/<BOARD>/_meta.yaml. MCP отклоняет значения вне них."
+  - "Здесь схема, одна для всех проектов. Данные проекта — в его workspace, где именно — core/catalogs/INDEX.md. MCP отклоняет значения вне них."
   - "task.prepare и task.create без board берут единственную доску workspace, а при нескольких — ту, у которой в _meta.yaml стоит default: true. Инструменты с ключом задачи берут доску из префикса ключа."
 
 board:
@@ -107,7 +107,7 @@ fields:
     kind: enum_list
     required: false
     values_ref: "domains/project/values.yaml в workspace"
-    note: "Пиши подходящие тематические value (англ. ключи) отдельными элементами списка tags; если подходящей темы нет, оставь список пустым. Исторические теги стадии и типа работы не назначай. MCP отклоняет tags вне списка."
+    note: "Допустимые значения — в values.yaml проекта (tags), как выбирать — core/catalogs/task-fields.md. MCP отклоняет tags вне списка."
 
   resources:
     kind: resource_action_list
@@ -167,6 +167,3 @@ fields:
   comments:
     kind: markdown_list
     required: false
-
-open_questions:
-  - "Нет."

@@ -16,6 +16,8 @@ ArtelFlow — правила и инструменты для команды, г
 
 Доска `boards/ARTEL`. Команда — [[domains/project/team|team]], компоненты и теги — `domains/project/values.yaml`.
 
+Буфер ошибок агентов — локальный: `errors/` ArtelFlow не в git.
+
 ## Код
 
 Один репозиторий — ArtelFlow. Тесты: `uv run pytest` в `mcp/git-context`, `pytest adapters/tests setup/tests`.
