@@ -5,6 +5,7 @@ from typing import Any
 
 from ..errors import GitTaskError
 from ..knowledge import KnowledgeRepo
+from ..models import load_models, resolve_model_tier
 from ..paths import core_path
 from ..project_map import (
     PROJECT_MAP_PATH,
@@ -60,12 +61,25 @@ def build_task_context(
             "канале спроси пользователя один раз и запиши ресурс (core/catalogs/risk.md)."
         )
 
+    task_resources = _task_resources(task, resource_actions(resources))
+    models = load_models(core_path(project_root))
+    model_tier = None
+    if models is None:
+        warnings.append("core/catalogs/models.json не найден: уровень задачи неизвестен.")
+    else:
+        model_tier, tier_warning = resolve_model_tier(
+            task.model, task.role, [item["decision"] for item in task_resources], models
+        )
+        if tier_warning:
+            warnings.append(tier_warning)
+
     return {
         "project_map": project_map,
         "resources": resources,
         "role_contract": _load_role_contract(core_path(project_root), task, role_contracts),
         "task": _task_payload(task),
-        "task_resources": _task_resources(task, resource_actions(resources)),
+        "task_resources": task_resources,
+        "model_tier": model_tier,
         "context_files": _load_context_files(repo, task),
         "parent": parent,
         "links": _shallow_links(store, task),

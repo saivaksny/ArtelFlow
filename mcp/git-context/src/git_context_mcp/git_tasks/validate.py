@@ -106,6 +106,16 @@ def validate_resources(refs: list[str], actions: dict[str, dict[str, str]]) -> N
         )
 
 
+def validate_model(model: str | None, tiers: list[str]) -> str | None:
+    """Поле `model`: ключ из tiers models.json или пусто."""
+    if model is None:
+        return None
+    if model not in tiers:
+        allowed = ", ".join(tiers) or "(models.json не найден)"
+        raise GitTaskError(f"Unknown model tier: {model!r}. Allowed: {allowed} or no field.")
+    return model
+
+
 def validate_resolution(resolution: str) -> str:
     if resolution not in RESOLUTIONS:
         raise GitTaskError(

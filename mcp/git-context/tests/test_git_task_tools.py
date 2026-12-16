@@ -60,6 +60,10 @@ def _layout(tmp_path: Path, monkeypatch) -> Path:
         "        contract: roles/devops-agent.md\n",
         encoding="utf-8",
     )
+    (catalogs / "models.json").write_text(
+        '{"tiers": {"strong": "s", "medium": "m", "cheap": "c"}, "roles": {"devops-инженер": "medium"}}',
+        encoding="utf-8",
+    )
     (project_data / "team.md").write_text(
         "# Team Responsibilities\n\n"
         "## Участники\n\n"

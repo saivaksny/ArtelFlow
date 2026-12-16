@@ -127,6 +127,7 @@ class GitTaskStore:
         role_contracts: dict[str, str] | None = None,
         people: list[str] | None = None,
         resource_actions: dict[str, dict[str, str]] | None = None,
+        model_tiers: list[str] | None = None,
         today: date | None = None,
     ) -> TaskFile:
         meta = self.meta()
@@ -142,6 +143,9 @@ class GitTaskStore:
         tags = _str_list(draft.get("tags"), "tags")
         if allowed is not None:
             validate.validate_unknown_values(components, tags, allowed)
+        model = _opt(draft.get("model"))
+        if model_tiers is not None:
+            validate.validate_model(model, model_tiers)
         resources = resource_list(draft.get("resources"))
         if resource_actions is not None:
             validate.validate_resources(resources, resource_actions)
@@ -189,6 +193,7 @@ class GitTaskStore:
             sprint=sprint,
             assignee=assignee,
             role=role,
+            model=model,
             observers=observers,
             components=components,
             tags=tags,
@@ -215,6 +220,7 @@ class GitTaskStore:
         role_contracts: dict[str, str] | None = None,
         people: list[str] | None = None,
         resource_actions: dict[str, dict[str, str]] | None = None,
+        model_tiers: list[str] | None = None,
         today: date | None = None,
     ) -> TaskFile:
         task = self.read(key)
@@ -241,6 +247,11 @@ class GitTaskStore:
             task.assignee = _opt(patch["assignee"])
         if "role" in patch:
             task.role = _opt(patch["role"])
+        if "model" in patch:
+            model = _opt(patch["model"])
+            if model_tiers is not None:
+                validate.validate_model(model, model_tiers)
+            task.model = model
         if "observers" in patch:
             task.observers = _str_list(patch["observers"], "observers")
         if people is not None and ("assignee" in patch or "observers" in patch):

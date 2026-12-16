@@ -17,6 +17,7 @@ from .git_tasks import GitTaskStore, normalize_key
 from .git_tasks.assembly import build_task_context
 from .git_tasks.inspect import inspect_task
 from .git_tasks.preview import build_task_preview
+from .models import load_models_from_layout, model_tier_names
 from .paths import default_project_root
 from .project_map import load_resources, resource_actions
 from .team_roster import assignable_ids, load_team_roster_from_layout
@@ -107,6 +108,7 @@ def task_prepare(draft: dict[str, Any], board: str | None = None) -> dict[str, A
         team_roster=team_roster,
         knowledge_root=store.knowledge_root,
         resource_actions=_resource_actions(store),
+        model_tiers=_model_tiers(project_root),
     )
 
 
@@ -120,7 +122,7 @@ def task_prepare(draft: dict[str, Any], board: str | None = None) -> dict[str, A
         "a link «relates — шаг родителя (read: required)» to the parent is added, the board counter is untouched; "
         "a parent that is itself a step is rejected (two levels only). "
         "Defaults priority to normal and sprint to current_sprint when the draft has no sprint key "
-        "(backlog only with explicit sprint: null); hard-rejects an unknown priority, missing/unknown role, "
+        "(backlog only with explicit sprint: null); hard-rejects an unknown priority, missing/unknown role, a model outside the tiers of core/catalogs/models.json (optional field), "
         "unknown components/tags, unknown sprint, and assignee/observers outside team roster ids, "
         "hard-rejects resources that are not «<resource>: <action>» of domains/project/resources, "
         "and hard-rejects context_files that are missing or outside reusable knowledge dirs. "
@@ -141,6 +143,7 @@ def task_create(draft: dict[str, Any], board: str | None = None) -> dict[str, An
             role_contracts=role_contracts,
             people=people,
             resource_actions=_resource_actions(store),
+            model_tiers=_model_tiers(project_root),
         ),
         store,
     )
@@ -179,7 +182,7 @@ def task_inspect(key: str, board: str | None = None, max_chars: int = 2500) -> d
 @mcp.tool(
     name="task.update",
     description=(
-        "Patch fields of an existing git task (title, priority, sprint, assignee, role, observers, components, tags, resources, "
+        "Patch fields of an existing git task (title, priority, sprint, assignee, role, model, observers, components, tags, resources, "
         "links, context_files, body sections). patch.sections REPLACES a section's whole text; "
         "patch.append_sections ({header: text}) APPENDS text to the end of a section and keeps what is there — "
         "use it to add a block (e.g. «Наследование» into «Контекст») without losing existing text. "
@@ -206,6 +209,7 @@ def task_update(key: str, patch: dict[str, Any], board: str | None = None) -> di
             role_contracts=role_contracts,
             people=people,
             resource_actions=_resource_actions(store),
+            model_tiers=_model_tiers(project_root),
         ),
         store,
     )
@@ -276,7 +280,7 @@ def task_comment(key: str, text: str, board: str | None = None) -> dict[str, Any
     description=(
         "Assemble the working context for one git task: project_map (domains/project/INDEX.md — project facts "
         "and risk steps), resources (summary of domains/project/resources: each thing with its actions — reach, reversibility, commands and the risk-table decision allow/ask/deny), "
-        "the task fields/sections, task_resources (the task's resources with the decision of each action), "
+        "the task fields/sections, task_resources (the task's resources with the decision of each action), model_tier ({tier, source}: the task's model tier from core/catalogs/models.json — card field `model`, the role's base tier, or the base raised by one for an ask/deny resource), "
         "the configured role contract, context_files (read from the workspace working tree), "
         "shallow summaries of linked tasks, and incoming_links (tasks of the board that link to this one, "
         "e.g. a task that revises its decision), and for a step <parent>.M the parent: goal (Описание), "
@@ -291,6 +295,10 @@ def context_build(key: str, board: str | None = None) -> dict[str, Any]:
     return build_task_context(
         project_root, key, board=resolved_board, role_contracts=role_contracts
     )
+
+
+def _model_tiers(project_root: Path) -> list[str]:
+    return model_tier_names(load_models_from_layout(project_root))
 
 
 def _resource_actions(store: GitTaskStore) -> dict[str, dict[str, str]]:

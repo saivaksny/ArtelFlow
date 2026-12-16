@@ -25,6 +25,7 @@ def build_task_preview(
     team_roster: list[dict[str, Any]] | None = None,
     knowledge_root: Path | None = None,
     resource_actions: dict[str, dict[str, str]] | None = None,
+    model_tiers: list[str] | None = None,
 ) -> dict[str, Any]:
     """Validate a task draft and build a human-readable preview without writing.
 
@@ -44,6 +45,9 @@ def build_task_preview(
     tags = _str_list(draft.get("tags"), "tags")
     if allowed is not None:
         validate.validate_unknown_values(components, tags, allowed)
+    model = _opt(draft.get("model"))
+    if model_tiers is not None:
+        validate.validate_model(model, model_tiers)
     resources = resource_list(draft.get("resources"))
     if resource_actions is not None:
         validate.validate_resources(resources, resource_actions)
@@ -61,6 +65,8 @@ def build_task_preview(
         f"Спринт: {sprint or 'бэклог'}",
         f"Роль: {role}",
     ]
+    if model:
+        lines.append(f"Модель: {model}")
     assignee = _opt(draft.get("assignee"))
     if assignee:
         lines.append(f"Исполнитель: {assignee}")
@@ -103,6 +109,7 @@ def build_task_preview(
         "priority": priority,
         "sprint": sprint,
         "role": role,
+        "model": model,
         "components": components,
         "tags": tags,
         "resources": resources,

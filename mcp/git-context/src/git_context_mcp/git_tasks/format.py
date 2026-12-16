@@ -43,6 +43,7 @@ FRONTMATTER_ORDER = (
     "sprint",
     "assignee",
     "role",
+    "model",
     "observers",
     "components",
     "tags",
@@ -161,6 +162,7 @@ class TaskFile:
     sprint: str | None = None
     assignee: str | None = None
     role: str | None = None
+    model: str | None = None
     observers: list[str] = field(default_factory=list)
     components: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
@@ -190,6 +192,7 @@ class TaskFile:
             sprint=_optional_str(data.get("sprint")),
             assignee=_optional_str(data.get("assignee")),
             role=_optional_str(data.get("role")),
+            model=_optional_str(data.get("model")),
             observers=_str_list(data.get("observers"), "observers"),
             components=_str_list(data.get("components"), "components"),
             tags=_str_list(data.get("tags"), "tags"),
@@ -212,6 +215,7 @@ class TaskFile:
             "sprint": self.sprint,
             "assignee": self.assignee,
             "role": self.role,
+            "model": self.model,
             "observers": list(self.observers),
             "components": list(self.components),
             "tags": list(self.tags),
@@ -257,6 +261,9 @@ def serialize_task(task: TaskFile) -> str:
     if not data["resources"]:
         # Поле появилось позже остальных: пустое не пишем, чтобы старые карточки не менялись.
         del data["resources"]
+    if not data["model"]:
+        # Необязательное поле: без него карточка остаётся как была.
+        del data["model"]
     frontmatter = dump_yaml(data).strip("\n")
     parts = ["---", frontmatter, "---", ""]
     # Machine sections: written only when non-empty, before human sections.

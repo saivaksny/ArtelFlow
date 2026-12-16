@@ -40,6 +40,7 @@ priority: normal
 sprint: null
 assignee: null              # id из domains/project/team.md workspace
 role: frontend-разработчик
+model: strong               # необязательно: уровень из tiers core/catalogs/models.json; пустое поле не пишется
 observers: []
 components: []
 tags: []
@@ -86,4 +87,5 @@ resolution: null
 - `## Контекстные файлы` — пути в workspace, а не ключи задач; файлы `core/` туда не входят.
 - `next_task_number` — не источник номера: после merge он может отстать, MCP берёт наибольший номер на доске.
 - `resolution` ставит MCP: при закрытии `done` или `declined` (обоснованный отказ), при переоткрытии `null`. `fixed` в старых карточках значит `done`.
+- `model` — ключ из `tiers` `core/catalogs/models.json`; MCP отклоняет другие значения. `context.build` возвращает `model_tier: {tier, source}`: `card` — поле `model`; `role` — базовый уровень роли из `models.json`; `raised` — он же, поднятый на один при строке `resources` с `ask`/`deny` (потолок — сильнейший уровень, тогда `role`). У роли `session` уровень `session`. Признак «Когда применяется» `lineage` программа не видит — его ставит ведущий полем `model`.
 - `resources` — строки «ресурс: действие». Без кавычек YAML читает строку как пару «ключ: значение»; MCP принимает обе записи и пишет строкой в кавычках.

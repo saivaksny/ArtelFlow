@@ -13,6 +13,7 @@ from pathlib import Path
 from ..catalog_values import load_allowed_values_from_layout, load_role_contracts_from_layout
 from ..errors import AgentContextError
 from ..paths import workspace_path
+from ..models import load_models_from_layout, model_tier_names
 from ..project_map import load_resources, resource_actions
 from ..team_roster import assignable_ids, load_team_roster_from_layout
 from . import validate
@@ -69,6 +70,7 @@ def check_cards(project_root: Path, *, only_changed: bool = False) -> CheckRepor
     allowed = load_allowed_values_from_layout(project_root)
     people = assignable_ids(load_team_roster_from_layout(project_root))
     actions = resource_actions(load_resources(workspace)[0])
+    tiers = model_tier_names(load_models_from_layout(project_root))
 
     boards = board_task_files(workspace)
     existing = {path.stem for files in boards.values() for path in files}
@@ -81,7 +83,7 @@ def check_cards(project_root: Path, *, only_changed: bool = False) -> CheckRepor
                 continue
             report.checked += 1
             report.errors.extend(
-                _check_file(path, board, existing, role_contracts, allowed, people, actions)
+                _check_file(path, board, existing, role_contracts, allowed, people, actions, tiers)
             )
     return report
 
@@ -94,6 +96,7 @@ def _check_file(
     allowed: dict[str, list[str]],
     people: list[str],
     actions: dict[str, dict[str, str]],
+    tiers: list[str],
 ) -> list[str]:
     name = f"{board}/{path.name}"
     text = path.read_text(encoding="utf-8")
@@ -129,6 +132,7 @@ def _check_file(
         lambda: validate.validate_people(task.assignee, task.observers, people),
         lambda: validate.validate_unknown_values(task.components, task.tags, allowed),
         lambda: validate.validate_resources(task.resources, actions),
+        lambda: validate.validate_model(task.model, tiers),
     ):
         try:
             check()
