@@ -20,7 +20,8 @@
     "audit-checker": "medium",
     "audit-consumer": "medium",
     "audit-executor": "medium",
-    "executor": "medium"
+    "executor": "medium",
+    "planner": "strong"
   },
   "raise": [
     "в resources карточки есть строка с ask или deny",

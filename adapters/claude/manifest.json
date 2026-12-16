@@ -140,6 +140,9 @@
     },
     "executor": {
       "source": "agents/executor.md"
+    },
+    "planner": {
+      "source": "agents/planner.md"
     }
   },
   "hooks": {
