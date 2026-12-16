@@ -2,7 +2,7 @@
 key: ARTEL-30.1
 board: ARTEL
 title: Опись правил флоу и целевая структура
-status: need_info
+status: closed
 priority: high
 sprint: null
 assignee: andrey
@@ -13,7 +13,7 @@ components:
 tags: []
 created_at: '2026-12-16'
 updated_at: '2026-12-16'
-resolution: null
+resolution: done
 ---
 
 ## Связи
@@ -49,6 +49,8 @@ resolution: null
 - Только чтение `core/` и `adapters/`.
 
 ## Итог
+
+Опись — `docs/research/flow-rules.md` (PR #18): 26 правил с местами и владельцами, 8 противоречий, 7 дублей, 2 пробела, карта «шаг → скил». Структуру и решения Д1–Д5 оператор утвердил 2026-12-16; тезисы — в `Итоге` ARTEL-30. Пробел «передача исполнителю» и противоречие 8 — ARTEL-20; разбор буфера — ARTEL-16 и ARTEL-27.
 
 ## Комментарии
 

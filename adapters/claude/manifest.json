@@ -32,8 +32,8 @@
     "task-links": {
       "source": "workflows/task-links.md"
     },
-    "work-in-branch": {
-      "source": "workflows/work-in-branch.md"
+    "change-and-check": {
+      "source": "workflows/change-and-check.md"
     },
     "writing-for-agents": {
       "source": "workflows/writing-for-agents.md"
