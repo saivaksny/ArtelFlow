@@ -19,6 +19,7 @@ def test_agents_block_is_added_replaced_and_removed() -> None:
     assert install.merged_agents(install.agents_block(), None) is None
     assert ".artelflow.json" in install.agents_block()
     assert "# Роль: ведущий" in install.agents_block()  # основная сессия — ведущий
+    assert "Модели уровней на этой платформе" in install.agents_block() and "strong — gpt-5.5" in install.agents_block()
 
 
 def test_block_goes_to_global_agents_and_leaves_project(tmp_path) -> None:

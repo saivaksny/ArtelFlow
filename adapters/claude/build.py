@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "core"
 MANIFEST = Path(__file__).resolve().parent / "manifest.json"
+MODELS = SOURCE / "catalogs" / "models.json"  # уровни ролей и агентов; модели уровней — в адаптере
 PLUGIN = ROOT / "adapters" / "claude" / "plugin"
 MARKET = ROOT / ".claude-plugin" / "marketplace.json"
 AGENTS_LIMIT = 10000  # additionalContext хука SessionStart
@@ -79,6 +80,25 @@ def render(key, item, links, replace):
     return f"---\n{head}{render_extra(item.get('frontmatter', {}))}\n---\n{note}\n\n{rewrite_links(body, links, replace)}"
 
 
+def models_line(mapping):
+    """Строка начала сессии: какая модель у каждого уровня на этой платформе."""
+    pairs = ", ".join(f"{tier} — {model}" for tier, model in mapping.items())
+    return f"Модели уровней на этой платформе (уровни ролей и агентов — `core/catalogs/models.json`): {pairs}."
+
+
+def agent_models(config):
+    """Модель каждого субагента манифеста по его уровню из core/catalogs/models.json."""
+    tiers = json.loads(read(MODELS))["agents"]
+    mapping = config.get("models", {})
+    result = {}
+    for name in config.get("agents", {}):
+        tier = tiers.get(name)
+        if tier not in mapping:
+            sys.exit(f"агент {name}: уровень {tier!r} не задан в core/catalogs/models.json или в models манифеста")
+        result[name] = mapping[tier]
+    return result
+
+
 def build(config):
     links = link_map(config)
     replace = config.get("replace", {})
@@ -95,8 +115,12 @@ def build(config):
         files[folder / "SKILL.md"] = render(name, item, links, replace)
         for extra in item.get("files", []):
             files[folder / Path(extra).name] = rewrite_links(read(SOURCE / extra), links, replace)
+    models = agent_models(config)
     for name, item in config.get("agents", {}).items():
+        item = {**item, "frontmatter": {**item.get("frontmatter", {}), "model": models[name]}}
         files[PLUGIN / "agents" / f"{name}.md"] = render(name, item, links, replace)
+    if "models" in config:
+        files[PLUGIN / "core" / "catalogs" / "platform-models.json"] = json.dumps(config["models"], ensure_ascii=False, indent=2) + "\n"
     hooks = {}
     for event, entries in config.get("hooks", {}).items():
         hooks[event] = []

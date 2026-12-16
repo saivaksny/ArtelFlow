@@ -4,6 +4,11 @@
     "description": "ArtelFlow: правила, скилы, субагенты и MCP git-context для командной работы с агентами."
   },
   "marketplace": "artelflow",
+  "models": {
+    "strong": "opus",
+    "medium": "sonnet",
+    "cheap": "haiku"
+  },
   "skills": {
     "build-context": {
       "source": "workflows/build-context.md"
