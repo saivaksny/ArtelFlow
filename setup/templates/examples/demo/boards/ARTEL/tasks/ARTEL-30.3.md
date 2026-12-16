@@ -2,7 +2,7 @@
 key: ARTEL-30.3
 board: ARTEL
 title: create-task — владелец постановки, task-fields — только поля
-status: open
+status: in_progress
 priority: high
 sprint: null
 assignee: andrey
@@ -49,5 +49,9 @@ resolution: null
 - Смысл правил не меняется, кроме решений в `Итоге` ARTEL-30.
 
 ## Итог
+
+Сделано: разделы «Готовность» и «Родительская задача» переехали из `task-fields` в `create-task`; шаг родителя заводится полем `parent`, ключ `N.M` и связь ставит MCP; `parent` — в черновике `create-task` и в метаданных `task-fields`. Новый раздел `create-task` «Оппонент» — любой из двух признаков (Д3); `stances/README` на него ссылается. Ссылки в `roles/INDEX`, `lead-agent`, `change-and-check` переведены на `create-task`. `task-fields` — только поля, комментарий и `Итог`. Сняты противоречия 3, 7 и дубль 13 описи; `CONCEPTS.md` — ARTEL-30.5.
+
+Проверки: тесты MCP (88), адаптеров и установки (25), сборка плагина.
 
 ## Комментарии
