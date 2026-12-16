@@ -2,7 +2,7 @@
 key: ARTEL-17
 board: ARTEL
 title: 'Модель на роль: уровни в ядре, модели в адаптерах'
-status: open
+status: closed
 priority: normal
 sprint: null
 assignee: andrey
@@ -14,7 +14,7 @@ components:
 tags: []
 created_at: '2026-12-15'
 updated_at: '2026-12-16'
-resolution: null
+resolution: done
 ---
 
 ## Описание
@@ -57,6 +57,8 @@ resolution: null
 - Базовые уровни: ведущий — модель сессии; backend, devops, ML — `medium`; frontend, дизайнер, аналитик — `strong`; ревьюер — `strong`, аудиторы — `medium`. Основание: пилот ARTEL-23 на Sonnet (backend) прошёл чисто; фронт получал «править» 15 из 34 PR против 5 из 27 у бэка.
 - Повышение на уровень — по тем же признакам, что вызов Оппонента (`create-task`, «Оппонент»).
 - Claude: `strong` → opus, `medium` → sonnet, `cheap` → haiku. Codex: общедоступные `gpt-5.5`, `gpt-5.4`, `gpt-5.4-mini`; GPT-5.6 в ограниченном доступе. Как запускать исполнителя в Codex — ARTEL-20.
+
+Шаги: 17.1 — уровни в `models.json`, модели в адаптерах (`done`); 17.2 — поле `model` и `model_tier` в `context.build` (`done`). Приёмка целого: ведущий получает уровень задачи одним вызовом `context.build`, модель уровня — из начала сессии; смена уровня роли — строка `models.json`, смена у задачи — поле `model`. По ходу снят порог по файлам (ARTEL-17.2 `revises` ARTEL-15).
 
 ## Комментарии
 

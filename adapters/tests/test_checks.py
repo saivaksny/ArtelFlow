@@ -172,5 +172,6 @@ def test_build_gives_agents_their_model() -> None:
     files = build.build(config)
     assert "\nmodel: opus\n" in files[build.PLUGIN / "agents" / "reviewer.md"]
     assert "\nmodel: sonnet\n" in files[build.PLUGIN / "agents" / "audit-checker.md"]
+    assert "субагент `executor` с параметром `model`" in files[build.PLUGIN / "skills" / "hand-off" / "SKILL.md"]
     mapping = json.loads(files[build.PLUGIN / "core" / "catalogs" / "platform-models.json"])
     assert set(mapping) == set(json.loads(build.read(build.MODELS))["tiers"])

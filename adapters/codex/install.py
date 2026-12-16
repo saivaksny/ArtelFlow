@@ -72,6 +72,8 @@ MODELS = Path(__file__).resolve().parent / "models.json"  # уровень → �
 def agents_block() -> str:
     text = "\n\n".join(build.read(build.SOURCE / name).rstrip() for name in build.SESSION_FILES)
     text += "\n\n" + build.models_line(json.loads(build.read(MODELS)))
+    text += (" Субагентов у Codex нет: исполнителя запускай отдельным процессом в папке проекта —"
+             " `codex exec -m <модель уровня> \"<фраза из hand-off>\"`.")
     header = (
         "Правила ArtelFlow действуют только в проекте, где в корне репозитория есть `.artelflow.json`; "
         "в остальных проектах этот блок не применяй.\n"

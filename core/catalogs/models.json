@@ -19,7 +19,8 @@
     "reviewer": "strong",
     "audit-checker": "medium",
     "audit-consumer": "medium",
-    "audit-executor": "medium"
+    "audit-executor": "medium",
+    "executor": "medium"
   },
   "raise": [
     "в resources карточки есть строка с ask или deny",

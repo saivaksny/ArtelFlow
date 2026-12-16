@@ -2,7 +2,7 @@
 key: ARTEL-17.2
 board: ARTEL
 title: Поле model в карточке и уровень задачи в context.build
-status: in_progress
+status: closed
 priority: normal
 sprint: null
 assignee: andrey
@@ -13,7 +13,7 @@ components:
 tags: []
 created_at: '2026-12-16'
 updated_at: '2026-12-16'
-resolution: null
+resolution: done
 ---
 
 ## Связи
