@@ -2,7 +2,7 @@
 key: ARTEL-32.1
 board: ARTEL
 title: Реестр исполнителей и выбор кандидатов в context.build
-status: open
+status: in_progress
 priority: high
 sprint: null
 assignee: andrey
@@ -53,5 +53,11 @@ context.build возвращает executors — упорядоченный сп
 - Ключи API и секреты реестр не читает и не печатает.
 
 ## Итог
+
+Сделано: mcp/git-context/src/git_context_mcp/executors.py (загрузка и проверка реестра <ArtelFlow>/local/executors.json, executor_pools из values.yaml, select_executors, build_executors); context.build возвращает executors; ключ needs в core/catalogs/models.json; хук SessionStart печатает таблицу исполнителей реестра, без реестра — строку «Модели уровней»; пример setup/templates/executors.example.json; /local/ в .gitignore; плагин пересобран.
+
+Проверки: uv run pytest в mcp/git-context — 109 passed; adapters/tests и setup/tests — 27 passed; build.py отработал.
+
+Выборы роли: порядок кандидатов — уровень задачи, затем по возрастанию силы; внутри — индекс pool в prefer (нет в prefer — после всех), затем id. Уровень задачи session или неизвестный — executors пуст. Без реестра id кандидатов claude-<уровень>, модель из platform-models.json, нет файла — имя уровня. Битый реестр в context.build — ConfigurationError с путём; в хуке — строка с путём вместо таблицы.
 
 ## Комментарии

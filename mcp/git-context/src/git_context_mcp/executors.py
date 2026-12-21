@@ -1,0 +1,148 @@
+"""Карта исполнителей: кому отдать задачу по уровню, умениям и источнику оплаты.
+
+Требования агента — `needs` в `core/catalogs/models.json`; реестр машины —
+`<ArtelFlow>/local/executors.json` (вне git); разрешённые источники оплаты проекта —
+`executor_pools` в `domains/project/values.yaml` workspace. Реестра нет — кандидаты
+строятся из моделей уровней платформы (`core/catalogs/platform-models.json`).
+Ключи API реестр не хранит и здесь не читаются.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from .errors import ConfigurationError
+from .paths import artelflow_root, core_path, workspace_path
+from .yaml_support import load_yaml
+
+REGISTRY_RELATIVE_PATH = "local/executors.json"
+PLATFORM_MODELS_RELATIVE_PATH = "catalogs/platform-models.json"
+VALUES_RELATIVE_PATH = "domains/project/values.yaml"
+RUNNERS = ("claude-subagent", "codex")
+FALLBACK_POOL = "claude-sub"
+FALLBACK_CAN = ["code", "web"]
+FIELDS = ("id", "runner", "model", "profile", "tier", "pool")
+
+
+def registry_path(project_root: Path) -> Path:
+    return artelflow_root(project_root) / REGISTRY_RELATIVE_PATH
+
+
+def load_registry(path: Path) -> dict[str, Any] | None:
+    """Реестр исполнителей или None, если файла нет. Битый — ConfigurationError с путём."""
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise ConfigurationError(f"{path}: не JSON ({error})") from error
+    if not isinstance(data, dict):
+        raise ConfigurationError(f"{path}: нужен объект с ключом executors")
+    executors = data.get("executors")
+    if not isinstance(executors, dict):
+        raise ConfigurationError(f"{path}: executors должен быть объектом")
+    prefer = data.get("prefer", [])
+    if not isinstance(prefer, list) or not all(isinstance(p, str) for p in prefer):
+        raise ConfigurationError(f"{path}: prefer должен быть списком строк")
+    for name, item in executors.items():
+        if not isinstance(item, dict):
+            raise ConfigurationError(f"{path}: executors.{name} должен быть объектом")
+        for field in ("runner", "model", "tier", "pool"):
+            if not isinstance(item.get(field), str) or not item[field]:
+                raise ConfigurationError(f"{path}: executors.{name}.{field} — нужна непустая строка")
+        if item["runner"] not in RUNNERS:
+            raise ConfigurationError(f"{path}: executors.{name}.runner — {item['runner']!r}, допустимо: {', '.join(RUNNERS)}")
+        profile = item.get("profile")
+        if profile is not None and not isinstance(profile, str):
+            raise ConfigurationError(f"{path}: executors.{name}.profile должен быть строкой")
+        can = item.get("can", [])
+        if not isinstance(can, list) or not all(isinstance(c, str) for c in can):
+            raise ConfigurationError(f"{path}: executors.{name}.can должен быть списком строк")
+    return {"prefer": prefer, "executors": executors}
+
+
+def load_executor_pools(project_root: Path) -> list[str] | None:
+    """executor_pools проекта; None — ключа или файла нет, разрешены все."""
+    path = (workspace_path(project_root) / VALUES_RELATIVE_PATH).resolve()
+    if not path.is_file():
+        return None
+    data = load_yaml(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(data, dict):
+        raise ConfigurationError(f"{path}: нужен объект")
+    pools = data.get("executor_pools")
+    if pools is None:
+        return None
+    if not isinstance(pools, list) or not all(isinstance(p, str) for p in pools):
+        raise ConfigurationError(f"{path}: executor_pools должен быть списком строк")
+    return pools
+
+
+def load_platform_models(core_root: Path) -> dict[str, str]:
+    path = core_root / PLATFORM_MODELS_RELATIVE_PATH
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise ConfigurationError(f"{path}: не JSON ({error})") from error
+    if not isinstance(data, dict):
+        raise ConfigurationError(f"{path}: нужен объект уровень → модель")
+    return data
+
+
+def select_executors(
+    agent: str,
+    task_tier: str | None,
+    models: dict[str, Any],
+    registry: dict[str, Any] | None,
+    platform_models: dict[str, str],
+    pools: list[str] | None,
+) -> list[dict[str, Any]]:
+    """Упорядоченные кандидаты для агента: сначала уровня задачи, затем сильнее;
+    внутри уровня — по порядку prefer, затем по id."""
+    tiers = list(models["tiers"])  # от сильного к слабому
+    if task_tier not in tiers:
+        return []
+    needs = set((models.get("needs") or {}).get(agent, []))
+    if registry is None:
+        pool = FALLBACK_POOL
+        entries = {
+            f"claude-{tier}": {"runner": "claude-subagent", "model": platform_models.get(tier, tier),
+                               "tier": tier, "pool": pool, "can": FALLBACK_CAN}
+            for tier in tiers
+        }
+        prefer: list[str] = []
+    else:
+        entries, prefer = registry["executors"], registry["prefer"]
+    # допустимые уровни: уровень задачи и сильнее, в порядке «ближе к уровню задачи»
+    allowed = tiers[: tiers.index(task_tier) + 1][::-1]
+
+    def rank(pool: str) -> int:
+        return prefer.index(pool) if pool in prefer else len(prefer)
+
+    chosen = []
+    for name, item in entries.items():
+        if item["tier"] not in allowed or not needs <= set(item.get("can", [])):
+            continue
+        if pools is not None and item["pool"] not in pools:
+            continue
+        chosen.append((allowed.index(item["tier"]), rank(item["pool"]), name, item))
+    chosen.sort(key=lambda row: row[:3])
+    return [
+        {"id": name, "runner": item["runner"], "model": item["model"], "profile": item.get("profile"),
+         "tier": item["tier"], "pool": item["pool"]}
+        for _, _, name, item in chosen
+    ]
+
+
+def build_executors(project_root: Path, task_tier: str | None, models: dict[str, Any]) -> list[dict[str, Any]]:
+    """Кандидаты для агента executor по реестру машины и разрешениям проекта."""
+    return select_executors(
+        "executor",
+        task_tier,
+        models,
+        load_registry(registry_path(project_root)),
+        load_platform_models(core_path(project_root)),
+        load_executor_pools(project_root),
+    )

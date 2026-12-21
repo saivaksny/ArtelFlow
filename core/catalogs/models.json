@@ -23,6 +23,12 @@
     "executor": "medium",
     "planner": "strong"
   },
+  "needs": {
+    "executor": ["code"],
+    "researcher": ["web"],
+    "planner": [],
+    "reviewer": []
+  },
   "raise": [
     "в resources карточки есть строка с ask или deny",
     "изменение подпадает под «Когда применяется» lineage"

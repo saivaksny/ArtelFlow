@@ -5,6 +5,7 @@ from typing import Any
 
 from ..errors import GitTaskError
 from ..knowledge import KnowledgeRepo
+from ..executors import build_executors
 from ..models import load_models, resolve_model_tier
 from ..paths import core_path
 from ..project_map import (
@@ -64,6 +65,7 @@ def build_task_context(
     task_resources = _task_resources(task, resource_actions(resources))
     models = load_models(core_path(project_root))
     model_tier = None
+    executors: list[dict[str, Any]] = []
     if models is None:
         warnings.append("core/catalogs/models.json не найден: уровень задачи неизвестен.")
     else:
@@ -72,6 +74,7 @@ def build_task_context(
         )
         if tier_warning:
             warnings.append(tier_warning)
+        executors = build_executors(project_root, (model_tier or {}).get("tier"), models)
 
     return {
         "project_map": project_map,
@@ -80,6 +83,7 @@ def build_task_context(
         "task": _task_payload(task),
         "task_resources": task_resources,
         "model_tier": model_tier,
+        "executors": executors,
         "context_files": _load_context_files(repo, task),
         "parent": parent,
         "links": _shallow_links(store, task),

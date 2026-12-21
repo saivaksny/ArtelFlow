@@ -143,6 +143,16 @@ def test_session_hook_names_folders(tmp_path: Path) -> None:
     assert build.models_line(json.loads(build.read(build.MANIFEST))["models"]) in context  # та же строка, что у Codex
     assert "не заполнено" not in context.split("Правила ArtelFlow")[0]
 
+    local = tmp_path / "af" / "local"
+    local.mkdir(parents=True)
+    (local / "executors.json").write_text(json.dumps({"prefer": ["codex-sub"], "executors": {
+        "codex-m": {"runner": "codex", "model": "gpt-x", "tier": "medium", "pool": "codex-sub", "can": ["code"]}}}), encoding="utf-8")
+    out = subprocess.run([sys.executable, str(hook)], capture_output=True, env=env, check=True)
+    with_registry = json.loads(out.stdout.decode("utf-8"))["hookSpecificOutput"]["additionalContext"]
+    assert "| codex-m | codex | gpt-x | medium | codex-sub | code |" in with_registry
+    assert "Модели уровней на этой платформе" not in with_registry
+    (local / "executors.json").unlink()
+
     project_map = tmp_path / "ws" / "domains" / "project" / "INDEX.md"
     project_map.parent.mkdir(parents=True)
     template = ARTELFLOW / "setup" / "templates" / "workspace" / "domains" / "project" / "INDEX.md"
