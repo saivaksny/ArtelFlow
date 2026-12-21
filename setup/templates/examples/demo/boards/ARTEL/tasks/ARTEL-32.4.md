@@ -2,7 +2,7 @@
 key: ARTEL-32.4
 board: ARTEL
 title: 'Кандидаты без реестра из исходников: модель из manifest.json, а не имя уровня'
-status: open
+status: in_progress
 priority: normal
 sprint: null
 assignee: andrey
@@ -49,5 +49,9 @@ mcp/git-context/src/git_context_mcp/executors.py: load_platform_models (стр. 
 - Коммит прямо в main с ключом задачи; push из песочницы недоступен — не пытайся, его сделает ведущий.
 
 ## Итог
+
+- Коммит `3c56401` в `main`. Без реестра `context.build` берёт модели Claude из `core/catalogs/platform-models.json`, а при его отсутствии — из поля `models` в `adapters/claude/manifest.json`. Тесты подтверждают приоритет файла сборки и выбор `sonnet` для `medium` из манифеста.
+- Если оба файла отсутствуют, `executors` пуст и `warnings` содержит сообщение с путями к обоим файлам. При неполной карте пропускаются уровни без модели. При наличии реестра `context.build` использует его записи.
+- `uv run pytest` в `mcp/git-context`: 112 тестов прошли.
 
 ## Комментарии
