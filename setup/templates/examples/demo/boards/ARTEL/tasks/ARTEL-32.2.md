@@ -7,6 +7,7 @@ priority: high
 sprint: null
 assignee: andrey
 role: ведущий
+model: strong
 observers: []
 components:
   - Ядро

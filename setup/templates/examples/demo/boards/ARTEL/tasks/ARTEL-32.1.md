@@ -2,7 +2,7 @@
 key: ARTEL-32.1
 board: ARTEL
 title: Реестр исполнителей и выбор кандидатов в context.build
-status: in_progress
+status: closed
 priority: high
 sprint: null
 assignee: andrey
@@ -14,7 +14,7 @@ components:
 tags: []
 created_at: '2026-12-21'
 updated_at: '2026-12-21'
-resolution: null
+resolution: done
 ---
 
 ## Связи
@@ -59,5 +59,7 @@ context.build возвращает executors — упорядоченный сп
 Проверки: uv run pytest в mcp/git-context — 109 passed; adapters/tests и setup/tests — 27 passed; build.py отработал.
 
 Выборы роли: порядок кандидатов — уровень задачи, затем по возрастанию силы; внутри — индекс pool в prefer (нет в prefer — после всех), затем id. Уровень задачи session или неизвестный — executors пуст. Без реестра id кандидатов claude-<уровень>, модель из platform-models.json, нет файла — имя уровня. Битый реестр в context.build — ConfigurationError с путём; в хуке — строка с путём вместо таблицы.
+
+Приёмка ведущего 2026-12-21: критерии выполнены. Тесты: mcp/git-context — 109 passed, adapters/tests и setup/tests — 27 passed. Выбор сверен на примере реестра: medium → codex-medium, claude-medium, claude-strong; executor_pools [claude-sub] → без Codex; без реестра → claude-medium (sonnet), claude-strong (opus); уровень session → пусто. Замечания вне критериев: модель Codex в setup/templates/executors.example.json устарела — правит ARTEL-31; без platform-models.json (запуск MCP из исходников) модель в кандидатах без реестра — имя уровня. Ревью — оператор при закрытии ARTEL-32.
 
 ## Комментарии

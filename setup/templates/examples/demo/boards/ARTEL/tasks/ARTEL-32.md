@@ -68,4 +68,7 @@ resolution: null
 
 ## Итог
 
+- Шаг 1, [[ARTEL-32.1]] — закрыт 2026-12-21: executors в context.build (mcp/git-context/src/git_context_mcp/executors.py), needs в core/catalogs/models.json, таблица исполнителей в хуке SessionStart, пример setup/templates/executors.example.json. Уточнения контракта исполнителем: pool вне prefer идёт после всех; уровень session или неизвестный — пустой список; без реестра id кандидата — claude-<уровень>; runner проверяется по списку claude-subagent, codex.
+- Ревью всех шагов — оператор сам при закрытии родителя, решение оператора 2026-12-21.
+
 ## Комментарии
