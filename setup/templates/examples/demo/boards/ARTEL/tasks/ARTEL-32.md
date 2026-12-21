@@ -81,4 +81,7 @@ resolution: null
 
 - Шаг 3, [[ARTEL-25]] — закрыт 2026-12-21: агент researcher (cheap, haiku), файл результата в <ArtelFlow>/local/research/, сводка до 15 строк; пробный прогон прошёл. Отложено: отвязать агентов от ведущего (комментарий ARTEL-25).
 
+- Шаг 4, [[ARTEL-31]] — закрыт 2026-12-21: adapters/run.py, runner.json для Codex и Claude, ARTELFLOW_AGENT, журнал local/runs/log.jsonl, --check; runner реестра — имя папки adapters/<runner>/; исполнитель с проваленной проверкой в executors не попадает; push делает ведущий.
+- Шаг [[ARTEL-32.4]] — закрыт 2026-12-21: без реестра модели Claude из manifest.json; первая карточка, выполненная Codex через run.py.
+
 ## Комментарии

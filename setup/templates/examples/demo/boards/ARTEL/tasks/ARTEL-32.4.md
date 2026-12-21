@@ -2,7 +2,7 @@
 key: ARTEL-32.4
 board: ARTEL
 title: 'Кандидаты без реестра из исходников: модель из manifest.json, а не имя уровня'
-status: in_progress
+status: closed
 priority: normal
 sprint: null
 assignee: andrey
@@ -13,7 +13,7 @@ components:
 tags: []
 created_at: '2026-12-21'
 updated_at: '2026-12-21'
-resolution: null
+resolution: done
 ---
 
 ## Связи
@@ -53,5 +53,7 @@ mcp/git-context/src/git_context_mcp/executors.py: load_platform_models (стр. 
 - Коммит `3c56401` в `main`. Без реестра `context.build` берёт модели Claude из `core/catalogs/platform-models.json`, а при его отсутствии — из поля `models` в `adapters/claude/manifest.json`. Тесты подтверждают приоритет файла сборки и выбор `sonnet` для `medium` из манифеста.
 - Если оба файла отсутствуют, `executors` пуст и `warnings` содержит сообщение с путями к обоим файлам. При неполной карте пропускаются уровни без модели. При наличии реестра `context.build` использует его записи.
 - `uv run pytest` в `mcp/git-context`: 112 тестов прошли.
+
+Приёмка ведущего 2026-12-21: критерии выполнены, uv run pytest в mcp/git-context — 112 passed, diff в границах карточки. Первая карточка, выполненная через run.py: исполнитель codex-medium (gpt-6.2-sol, effort medium), режим write-net, 138 с, ~741 тыс. входных токенов (из них ~691 тыс. из кеша), 4,8 тыс. выходных, код 0. Push сделал ведущий: из песочницы он закрыт.
 
 ## Комментарии

@@ -2,7 +2,7 @@
 key: ARTEL-31
 board: ARTEL
 title: 'Единый запуск агента процессом: run.py и runner.json для Codex и Claude'
-status: in_progress
+status: closed
 priority: high
 sprint: null
 assignee: andrey
@@ -14,7 +14,7 @@ components:
 tags: []
 created_at: '2026-12-21'
 updated_at: '2026-12-21'
-resolution: null
+resolution: done
 ---
 
 ## Связи
@@ -78,6 +78,10 @@ resolution: null
 Проверка --check на машине оператора: claude-cheap (haiku) и codex-medium (gpt-6.2-sol) прошли. Факты: git push — отказ у обоих; файл входа — Claude: отказ, Codex: ~/.codex/auth.json читается; контекст Codex содержит текст роли ведущего (блок AGENTS.md), роль агента держится на инструкции ARTELFLOW_AGENT; в одноразовом репозитории MCP плагина Claude не поднимается (папка не доверена), в проверке git-context подключён через --mcp-config.
 
 Решения исполнителя: права Claude — не песочница; Edit, Write, python и uv run вне pytest в allowedTools не даны, иначе запись вне проекта проходила (проверено); --add-dir <ArtelFlow> открывает ArtelFlow на запись; правила заведены на Bash и PowerShell. Остановка исполнителя (код 2) определяется по статусу need_info карточки. Не сделано: пробный прогон настоящей карточки через Codex — делает ведущий при приёмке; тексты hand-off и агентов (в core/workflows/hand-off.md осталось claude-subagent) — ARTEL-32.3.
+
+Приёмка ведущего 2026-12-21: критерии выполнены. Тесты: mcp/git-context — 110, adapters/tests и setup/tests — 38 passed; --check прошёл для claude-cheap и codex-medium (local/runs/check-*.json). Пробный прогон ведущего: [[ARTEL-32.4]] выполнена исполнителем Codex через run.py и принята.
+
+Замечания: коммит d87c505 — 1087 строк при пороге 600, исполнитель не остановился по стопу change-and-check (183 строки — данные runner.json, 200 — тесты), принято без нарезки; .uv-cache/ в .gitignore добавил ведущий (69b351b). Факты для оператора: git push из обеих обвязок закрыт — пушит ведущий; Codex читает ~/.codex/auth.json, Claude — нет; исполнитель Claude ограничен git, pytest и uv run pytest; в Codex текст роли ведущего остаётся в контексте (уберёт ARTEL-33); модели Codex по уровням (gpt-6.3-astra / gpt-6.2-sol / gpt-6-luna) выбраны исполнителем — ждут подтверждения оператора.
 
 ## Комментарии
 
