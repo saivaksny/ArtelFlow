@@ -2,7 +2,7 @@
 key: ARTEL-32.2
 board: ARTEL
 title: 'Правила флоу по карте исполнителей: hand-off, планировщик, ревьюер, установка'
-status: in_progress
+status: closed
 priority: high
 sprint: null
 assignee: andrey
@@ -15,7 +15,7 @@ components:
 tags: []
 created_at: '2026-12-21'
 updated_at: '2026-12-21'
-resolution: null
+resolution: done
 ---
 
 ## Связи

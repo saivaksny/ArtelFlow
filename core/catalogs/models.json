@@ -21,7 +21,8 @@
     "audit-consumer": "medium",
     "audit-executor": "medium",
     "executor": "medium",
-    "planner": "strong"
+    "planner": "strong",
+    "researcher": "cheap"
   },
   "needs": {
     "executor": ["code"],

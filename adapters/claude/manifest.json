@@ -143,6 +143,12 @@
     },
     "planner": {
       "source": "agents/planner.md"
+    },
+    "researcher": {
+      "source": "agents/researcher.md",
+      "frontmatter": {
+        "disallowedTools": "Edit"
+      }
     }
   },
   "hooks": {
