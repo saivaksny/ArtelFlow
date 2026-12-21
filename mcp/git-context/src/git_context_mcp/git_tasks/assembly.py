@@ -74,7 +74,9 @@ def build_task_context(
         )
         if tier_warning:
             warnings.append(tier_warning)
-        executors = build_executors(project_root, (model_tier or {}).get("tier"), models)
+        executors, executor_warning = build_executors(project_root, (model_tier or {}).get("tier"), models)
+        if executor_warning:
+            warnings.append(executor_warning)
 
     return {
         "project_map": project_map,

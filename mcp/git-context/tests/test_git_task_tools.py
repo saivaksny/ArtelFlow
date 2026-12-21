@@ -441,7 +441,7 @@ def test_context_build_loads_files_and_links(tmp_path, monkeypatch) -> None:
     assert ctx["project_map"]["path"] == "domains/project/INDEX.md"
     assert "прототип" in ctx["project_map"]["text"]
     assert ctx["project_map"]["gaps"] == []
-    assert len(ctx["warnings"]) == 1 and "Ресурсов проекта нет" in ctx["warnings"][0]
+    assert any("Ресурсов проекта нет" in warning for warning in ctx["warnings"])
 
     # Пробелы карты и ресурс: напоминание о карте есть, о ресурсах — нет.
     (knowledge_root / "domains" / "project" / "INDEX.md").write_text(
@@ -456,7 +456,8 @@ def test_context_build_loads_files_and_links(tmp_path, monkeypatch) -> None:
     )
     _, ctx = _call("context.build", {"key": a["key"]})
     assert ctx["project_map"]["gaps"] == ["Что это: что делаем и для кого."]
-    assert len(ctx["warnings"]) == 1 and "не заполнено: Что это" in ctx["warnings"][0]
+    assert any("не заполнено: Что это" in warning for warning in ctx["warnings"])
+    assert not any("Ресурсов проекта нет" in warning for warning in ctx["warnings"])
     assert ctx["task_resources"] == []
 
     # Ресурс карточки приходит с решением по таблице риска.

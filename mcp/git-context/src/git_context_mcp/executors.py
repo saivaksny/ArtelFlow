@@ -3,7 +3,8 @@
 Требования агента — `needs` в `core/catalogs/models.json`; реестр машины —
 `<ArtelFlow>/local/executors.json` (вне git); разрешённые источники оплаты проекта —
 `executor_pools` в `domains/project/values.yaml` workspace. Реестра нет — кандидаты
-строятся из моделей уровней платформы (`core/catalogs/platform-models.json`).
+строятся из моделей уровней Claude: `core/catalogs/platform-models.json` в сборке
+или `adapters/claude/manifest.json` в исходниках.
 Ключи API реестр не хранит и здесь не читаются.
 
 Обвязка записи — её `runner`: имя папки `adapters/<runner>/` с `runner.json`, запускает её
@@ -22,6 +23,7 @@ from .yaml_support import load_yaml
 
 REGISTRY_RELATIVE_PATH = "local/executors.json"
 PLATFORM_MODELS_RELATIVE_PATH = "catalogs/platform-models.json"
+CLAUDE_MANIFEST_RELATIVE_PATH = "adapters/claude/manifest.json"
 VALUES_RELATIVE_PATH = "domains/project/values.yaml"
 RUNNER_FILE = "adapters/{runner}/runner.json"
 CHECK_RELATIVE_PATH = "local/runs/check-{id}.json"
@@ -106,17 +108,26 @@ def load_executor_pools(project_root: Path) -> list[str] | None:
     return pools
 
 
-def load_platform_models(core_root: Path) -> dict[str, str]:
-    path = core_root / PLATFORM_MODELS_RELATIVE_PATH
+def load_platform_models(project_root: Path) -> tuple[dict[str, str], str | None]:
+    platform_path = core_path(project_root) / PLATFORM_MODELS_RELATIVE_PATH
+    manifest_path = artelflow_root(project_root) / CLAUDE_MANIFEST_RELATIVE_PATH
+    path = platform_path if platform_path.is_file() else manifest_path
     if not path.is_file():
-        return {}
+        return {}, (
+            f"Модели Claude не найдены: отсутствуют {platform_path} и {manifest_path}. "
+            "Кандидаты без реестра машины недоступны."
+        )
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as error:
         raise ConfigurationError(f"{path}: не JSON ({error})") from error
-    if not isinstance(data, dict):
+    if path == manifest_path:
+        data = data.get("models") if isinstance(data, dict) else None
+        if not isinstance(data, dict):
+            raise ConfigurationError(f"{path}: models должен быть объектом уровень → модель")
+    elif not isinstance(data, dict):
         raise ConfigurationError(f"{path}: нужен объект уровень → модель")
-    return data
+    return data, None
 
 
 def select_executors(
@@ -137,9 +148,10 @@ def select_executors(
     if registry is None:
         pool = FALLBACK_POOL
         entries = {
-            f"claude-{tier}": {"runner": FALLBACK_RUNNER, "model": platform_models.get(tier, tier),
+            f"claude-{tier}": {"runner": FALLBACK_RUNNER, "model": model,
                                "tier": tier, "pool": pool, "can": FALLBACK_CAN}
-            for tier in tiers
+            for tier, model in platform_models.items()
+            if isinstance(model, str) and model.strip()
         }
         prefer: list[str] = []
     else:
@@ -168,16 +180,20 @@ def select_executors(
     ]
 
 
-def build_executors(project_root: Path, task_tier: str | None, models: dict[str, Any]) -> list[dict[str, Any]]:
-    """Кандидаты для агента executor по реестру машины и разрешениям проекта."""
+def build_executors(
+    project_root: Path, task_tier: str | None, models: dict[str, Any]
+) -> tuple[list[dict[str, Any]], str | None]:
+    """Кандидаты для executor и предупреждение об отсутствии моделей для запуска без реестра."""
     registry = load_registry(registry_path(project_root), available_runners(project_root))
-    ids = registry["executors"] if registry else [f"claude-{tier}" for tier in models["tiers"]]
-    return select_executors(
+    platform_models, warning = load_platform_models(project_root) if registry is None else ({}, None)
+    ids = registry["executors"] if registry is not None else [f"claude-{tier}" for tier in platform_models]
+    executors = select_executors(
         "executor",
         task_tier,
         models,
         registry,
-        load_platform_models(core_path(project_root)),
+        platform_models,
         load_executor_pools(project_root),
         load_checks(project_root, ids),
     )
+    return executors, warning

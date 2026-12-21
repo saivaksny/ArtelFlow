@@ -64,6 +64,11 @@ def test_no_registry_uses_platform_models() -> None:
     assert select_executors("executor", "medium", MODELS, None, PLATFORM, ["codex-sub"]) == []
 
 
+def test_no_registry_skips_tiers_without_a_model() -> None:
+    result = select_executors("executor", "medium", MODELS, None, {"strong": "opus"}, None)
+    assert ids(result) == ["claude-strong"]
+
+
 def test_failed_check_removes_candidate_and_effort_is_passed() -> None:
     registry = {"prefer": [], "executors": {**REGISTRY["executors"], "codex": {**REGISTRY["executors"]["codex"], "effort": "high"}}}
     result = select_executors("executor", "medium", MODELS, registry, PLATFORM, None, {"codex": False, "a-claude": True})
@@ -102,15 +107,42 @@ def test_registry_missing_and_broken(tmp_path) -> None:
     assert set(load_registry(path)["executors"]) == set(REGISTRY["executors"])
 
 
-def test_context_build_returns_executors(tmp_path, monkeypatch) -> None:
+def test_context_build_uses_packaged_models_then_claude_manifest(tmp_path, monkeypatch) -> None:
+    from test_git_task_tools import _call, _layout
+
+    _layout(tmp_path, monkeypatch)
+    artelflow = tmp_path / "artelflow"
+    models = artelflow / "core" / "catalogs" / "models.json"
+    models.write_text(json.dumps({**MODELS, "roles": {"devops-инженер": "medium"}}), encoding="utf-8")
+    _, task = _call("task.create", {"draft": {"title": "T", "role": "devops-инженер"}})
+
+    context_args = {"key": task["key"]}
+    _, built = _call("context.build", context_args)
+    assert built["executors"] == []
+    assert any("platform-models.json" in warning and "manifest.json" in warning for warning in built["warnings"])
+
+    manifest = artelflow / "adapters" / "claude" / "manifest.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(json.dumps({"models": PLATFORM}), encoding="utf-8")
+    _, built = _call("context.build", context_args)
+    assert ids(built["executors"]) == ["claude-medium", "claude-strong"]
+    assert [item["model"] for item in built["executors"]] == ["sonnet", "opus"]
+    assert not any("platform-models.json" in warning for warning in built["warnings"])
+
+    packaged = models.with_name("platform-models.json")
+    packaged.write_text(json.dumps({**PLATFORM, "medium": "packaged-sonnet"}), encoding="utf-8")
+    _, built = _call("context.build", context_args)
+    assert ids(built["executors"]) == ["claude-medium", "claude-strong"]
+    assert [item["model"] for item in built["executors"]] == ["packaged-sonnet", "opus"]
+
+
+def test_context_build_returns_registry_executors(tmp_path, monkeypatch) -> None:
     from test_git_task_tools import _call, _layout
 
     _layout(tmp_path, monkeypatch)
     models = tmp_path / "artelflow" / "core" / "catalogs" / "models.json"
     models.write_text(json.dumps({**MODELS, "roles": {"devops-инженер": "medium"}}), encoding="utf-8")
     _, task = _call("task.create", {"draft": {"title": "T", "role": "devops-инженер"}})
-    _, built = _call("context.build", {"key": task["key"]})
-    assert ids(built["executors"]) == ["claude-medium", "claude-strong"]
 
     local = tmp_path / "artelflow" / "local"
     local.mkdir()
@@ -120,6 +152,7 @@ def test_context_build_returns_executors(tmp_path, monkeypatch) -> None:
     (local / "executors.json").write_text(json.dumps(REGISTRY), encoding="utf-8")
     _, built = _call("context.build", {"key": task["key"]})
     assert ids(built["executors"])[0] == "codex"
+    assert not any("platform-models.json" in warning for warning in built["warnings"])
 
     (local / "runs").mkdir()
     (local / "runs" / "check-codex.json").write_text(json.dumps({"passed": False}), encoding="utf-8")
