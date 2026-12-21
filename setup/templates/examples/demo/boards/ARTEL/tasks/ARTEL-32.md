@@ -84,4 +84,8 @@ resolution: null
 - Шаг 4, [[ARTEL-31]] — закрыт 2026-12-21: adapters/run.py, runner.json для Codex и Claude, ARTELFLOW_AGENT, журнал local/runs/log.jsonl, --check; runner реестра — имя папки adapters/<runner>/; исполнитель с проваленной проверкой в executors не попадает; push делает ведущий.
 - Шаг [[ARTEL-32.4]] — закрыт 2026-12-21: без реестра модели Claude из manifest.json; первая карточка, выполненная Codex через run.py.
 
+- Шаг 5, [[ARTEL-32.3]] — закрыт 2026-12-21: во флоу один способ запуска агента — hand-off, «Запуск агента» (run.py); агенты отвязаны от ведущего; пробные прогоны исполнителя (Codex) и исследователя (Claude haiku) прошли.
+- Все шаги закрыты; родитель ждёт ревью оператора.
+- Открыто для оператора: секреты — исследователь нашёл в Codex профиль разрешений с deny для файлов ([permissions.<имя>.filesystem], default_permissions; бета, несовместим с --sandbox), работа на MXC не проверена — local/research/2026-12-21-codex-read-deny.md; модели Codex по уровням (adapters/codex/models.json) ждут подтверждения; расход лимита Codex на маленькую карточку (ARTEL-32.4: ~741 тыс. входных токенов) — замечание оператора.
+
 ## Комментарии
