@@ -1,6 +1,6 @@
 board: ARTEL
 current_sprint: null
-next_task_number: 32
+next_task_number: 33
 sprints: []
 statuses:
   - open
