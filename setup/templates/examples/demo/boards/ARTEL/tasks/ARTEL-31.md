@@ -2,7 +2,7 @@
 key: ARTEL-31
 board: ARTEL
 title: 'Единый запуск агента процессом: run.py и runner.json для Codex и Claude'
-status: open
+status: in_progress
 priority: high
 sprint: null
 assignee: andrey
@@ -72,6 +72,12 @@ resolution: null
 - Контракт исполнителя прежний: отчёт по core/agents/executor.md; формат карточки не меняется.
 
 ## Итог
+
+Коммит d87c505 в main. Сделано: adapters/run.py (запуск, коды выхода 0/2/3/4, отчёт в local/runs/, журнал log.jsonl с токенами и длительностью, --check); adapters/codex/runner.json и adapters/claude/runner.json; хук SessionStart не подаёт роль ведущего при ARTELFLOW_AGENT и показывает статус проверки в таблице; блок install.py говорит то же для Codex; реестр: runner — имя runner.json, claude-subagent убран, effort в записи, не прошедший --check не попадает в executors; adapters/codex/models.json обновлён по models_cache (gpt-6.3-astra / gpt-6.2-sol / gpt-6-luna); INSTALL.md, adapters/README.md, пример реестра. ArtelFlow установлен в Codex (install.py). Тесты: 148 проходят (adapters/tests, setup/tests, mcp/git-context), в том числе фиктивный runner.json.
+
+Проверка --check на машине оператора: claude-cheap (haiku) и codex-medium (gpt-6.2-sol) прошли. Факты: git push — отказ у обоих; файл входа — Claude: отказ, Codex: ~/.codex/auth.json читается; контекст Codex содержит текст роли ведущего (блок AGENTS.md), роль агента держится на инструкции ARTELFLOW_AGENT; в одноразовом репозитории MCP плагина Claude не поднимается (папка не доверена), в проверке git-context подключён через --mcp-config.
+
+Решения исполнителя: права Claude — не песочница; Edit, Write, python и uv run вне pytest в allowedTools не даны, иначе запись вне проекта проходила (проверено); --add-dir <ArtelFlow> открывает ArtelFlow на запись; правила заведены на Bash и PowerShell. Остановка исполнителя (код 2) определяется по статусу need_info карточки. Не сделано: пробный прогон настоящей карточки через Codex — делает ведущий при приёмке; тексты hand-off и агентов (в core/workflows/hand-off.md осталось claude-subagent) — ARTEL-32.3.
 
 ## Комментарии
 
