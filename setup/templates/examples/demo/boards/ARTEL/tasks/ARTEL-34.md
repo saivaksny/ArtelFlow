@@ -54,3 +54,5 @@ install.py собирает слой ~/.codex/artelflow.config.toml с проф�
 ## Итог
 
 ## Комментарии
+
+- 2026-12-21: Из ревью ARTEL-32 2026-12-21: adapters/claude/runner.json передаёт --add-dir <ArtelFlow>, и исполнитель Claude в режимах write и write-net может писать во всю папку ArtelFlow — свой runner.json, local/executors.json, local/runs/check-*.json (подделать допуск). Запись туда нужна только исследователю (local/research/). Сузить в этой задаче; заодно проверить, нужен ли --add-dir для чтения core/agents/<агент>.md при Read без ограничения пути.
