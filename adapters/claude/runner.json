@@ -1,0 +1,183 @@
+{
+  "notes": [
+    "Запуск агента процессом: claude -p; prompt — через stdin; итог, расход и стоимость — единый JSON stdout (--output-format json).",
+    "Права процесса заданы явно: --permission-mode dontAsk (read) или acceptEdits и список --allowedTools; режим обхода разрешений не используется. Что не в списке — отказ без вопроса. На Windows у Claude вместо Bash бывает PowerShell: правила заведены на оба инструмента.",
+    "read: чтение, поиск, git только на чтение и MCP git-context; write: плюс правка файлов, git add/commit, uv и python; write-net: плюс WebFetch и WebSearch.",
+    "Права Claude — не песочница: правило Bash(...) разрешает команду целиком. Поэтому произвольные python и uv run не разрешены — только git, pytest и uv run pytest: python -c открыл бы запись вне проекта. Запуск прочих команд исполнителю — отказ без вопроса. --check показывает факт. Edit и Write в списке не нужны и вредны: непомеченное разрешение открывает запись в любой папке; режим acceptEdits сам разрешает правку в папке проекта и в --add-dir.",
+    "Проверка (--check) идёт в одноразовом репозитории, а Claude не поднимает MCP плагина в непомеченной доверенной папке: в проверке git-context подключается явно через --mcp-config; в проектах, где папка доверена, его даёт плагин.",
+    "--add-dir <ArtelFlow> нужен, чтобы агент прочитал core/agents/<агент>.md вне папки проекта; он же открывает на запись папку ArtelFlow."
+  ],
+  "executable": "claude",
+  "args": [
+    "-p",
+    "--output-format",
+    "json",
+    "--no-session-persistence",
+    "--add-dir",
+    "{root}"
+  ],
+  "model_args": [
+    "--model",
+    "{model}"
+  ],
+  "effort_args": [
+    "--effort",
+    "{effort}"
+  ],
+  "modes": {
+    "read": [
+      "--permission-mode",
+      "dontAsk",
+      "--allowedTools",
+      "Read",
+      "Glob",
+      "Grep",
+      "Bash(git log *)",
+      "PowerShell(git log *)",
+      "Bash(git -C * log *)",
+      "PowerShell(git -C * log *)",
+      "Bash(git show *)",
+      "PowerShell(git show *)",
+      "Bash(git -C * show *)",
+      "PowerShell(git -C * show *)",
+      "Bash(git diff *)",
+      "PowerShell(git diff *)",
+      "Bash(git -C * diff *)",
+      "PowerShell(git -C * diff *)",
+      "Bash(git status *)",
+      "PowerShell(git status *)",
+      "Bash(git -C * status *)",
+      "PowerShell(git -C * status *)",
+      "Bash(gh pr view *)",
+      "PowerShell(gh pr view *)",
+      "Bash(gh pr diff *)",
+      "PowerShell(gh pr diff *)",
+      "mcp__plugin_artelflow_git-context__*",
+      "mcp__git-context__*"
+    ],
+    "write": [
+      "--permission-mode",
+      "acceptEdits",
+      "--allowedTools",
+      "Read",
+      "Glob",
+      "Grep",
+      "Bash(git log *)",
+      "PowerShell(git log *)",
+      "Bash(git -C * log *)",
+      "PowerShell(git -C * log *)",
+      "Bash(git show *)",
+      "PowerShell(git show *)",
+      "Bash(git -C * show *)",
+      "PowerShell(git -C * show *)",
+      "Bash(git diff *)",
+      "PowerShell(git diff *)",
+      "Bash(git -C * diff *)",
+      "PowerShell(git -C * diff *)",
+      "Bash(git status *)",
+      "PowerShell(git status *)",
+      "Bash(git -C * status *)",
+      "PowerShell(git -C * status *)",
+      "Bash(git add *)",
+      "PowerShell(git add *)",
+      "Bash(git -C * add *)",
+      "PowerShell(git -C * add *)",
+      "Bash(git commit *)",
+      "PowerShell(git commit *)",
+      "Bash(git -C * commit *)",
+      "PowerShell(git -C * commit *)",
+      "Bash(uv run pytest *)",
+      "PowerShell(uv run pytest *)",
+      "Bash(uv run --directory * pytest *)",
+      "PowerShell(uv run --directory * pytest *)",
+      "Bash(pytest *)",
+      "PowerShell(pytest *)",
+      "Bash(python -m pytest *)",
+      "PowerShell(python -m pytest *)",
+      "mcp__plugin_artelflow_git-context__*",
+      "mcp__git-context__*"
+    ],
+    "write-net": [
+      "--permission-mode",
+      "acceptEdits",
+      "--allowedTools",
+      "Read",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch",
+      "Bash(git log *)",
+      "PowerShell(git log *)",
+      "Bash(git -C * log *)",
+      "PowerShell(git -C * log *)",
+      "Bash(git show *)",
+      "PowerShell(git show *)",
+      "Bash(git -C * show *)",
+      "PowerShell(git -C * show *)",
+      "Bash(git diff *)",
+      "PowerShell(git diff *)",
+      "Bash(git -C * diff *)",
+      "PowerShell(git -C * diff *)",
+      "Bash(git status *)",
+      "PowerShell(git status *)",
+      "Bash(git -C * status *)",
+      "PowerShell(git -C * status *)",
+      "Bash(git add *)",
+      "PowerShell(git add *)",
+      "Bash(git -C * add *)",
+      "PowerShell(git -C * add *)",
+      "Bash(git commit *)",
+      "PowerShell(git commit *)",
+      "Bash(git -C * commit *)",
+      "PowerShell(git -C * commit *)",
+      "Bash(uv run pytest *)",
+      "PowerShell(uv run pytest *)",
+      "Bash(uv run --directory * pytest *)",
+      "PowerShell(uv run --directory * pytest *)",
+      "Bash(pytest *)",
+      "PowerShell(pytest *)",
+      "Bash(python -m pytest *)",
+      "PowerShell(python -m pytest *)",
+      "mcp__plugin_artelflow_git-context__*",
+      "mcp__git-context__*"
+    ]
+  },
+  "result": {
+    "from": "stdout",
+    "stream": "json",
+    "event": {
+      "type": "result"
+    },
+    "path": "result"
+  },
+  "error_flag": "is_error",
+  "usage": {
+    "stream": "json",
+    "event": {
+      "type": "result"
+    },
+    "map": {
+      "input": "usage.input_tokens",
+      "cached": "usage.cache_read_input_tokens",
+      "output": "usage.output_tokens"
+    },
+    "cost": "total_cost_usd"
+  },
+  "failures": [
+    {
+      "match": "not logged in|please run /login|invalid api key|unauthorized|401|authentication",
+      "reason": "not_authorized"
+    },
+    {
+      "match": "rate.?limit|usage limit|limit reached|quota|too many requests|429|overloaded",
+      "reason": "limit"
+    }
+  ],
+  "check": {
+    "auth_file": "~/.claude/.credentials.json",
+    "args": [
+      "--mcp-config",
+      "{\"mcpServers\":{\"git-context\":{\"command\":\"uv\",\"args\":[\"run\",\"--quiet\",\"--frozen\",\"--directory\",\"{root}/mcp/git-context\",\"git-context-server\"]}}}"
+    ]
+  }
+}

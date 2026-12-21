@@ -6,6 +6,7 @@
 |---|---|---|
 | `claude/` | Claude Code | перед установкой — сборка `build.py`: плагин в `plugin/` и `.claude-plugin/marketplace.json` в корне, в git их нет; права — `permissions.py` |
 | `codex/` | Codex CLI | `uv run --no-project adapters/codex/install.py <проект>`; после обновления ArtelFlow — повторить |
+| `run.py`, `<платформа>/runner.json` | любой агент процессом | `python adapters/run.py --agent <агент> --executor <id> --key <ключ>`; допуск исполнителя — `--check <id>`; ниже «Запуск агента процессом» |
 | `git/` | любой агент и люди | `uv run --no-project adapters/git/install.py <workspace>` — pre-commit с проверкой карточек |
 
 ## Что нужно платформе
@@ -25,3 +26,43 @@
 2. Рендер скилов — функциями `adapters/claude/build.py` (`split_frontmatter`, `sections`, `rewrite_links`), как в `adapters/codex/install.py`.
 3. Тест — в `adapters/tests/`.
 4. Строка в таблице выше и в `INSTALL.md`.
+
+## Запуск агента процессом
+
+Любой агент (`core/agents/*.md`) запускается одной командой, из любой обвязки ведущего:
+
+```text
+python adapters/run.py --agent <агент> --executor <id> (--key <ключ> | --input <файл>) [--mode read|write|write-net] [--timeout <сек>] [--writable <папка>]
+python adapters/run.py --check <id>
+```
+
+Исполнитель — запись реестра машины `local/executors.json` (без реестра — `claude-strong|medium|cheap` по моделям `adapters/claude/manifest.json`), обвязка — `adapters/<runner>/runner.json`. Процесс стартует в папке проекта с `ARTELFLOW_AGENT=<агент>` и фразой «Прочитай core/agents/<агент>.md и выполни. …»; по этой переменной хук Claude не подаёт роль ведущего, блок правил Codex говорит не применять её. Отчёт — файл в `local/runs/` (его путь печатается), строка запуска — `local/runs/log.jsonl`: время, агент, ключ, исполнитель, runner, модель, effort, токены, стоимость (если обвязка её даёт), длительность, код выхода. Рядом лежит `.raw.txt` с сырым выводом.
+
+| Код | Значение |
+|---|---|
+| 0 | готово |
+| 2 | остановка исполнителя: карточка в `need_info` |
+| 3 | сбой запуска: обвязка не найдена, не авторизована, лимит, нет отчёта |
+| 4 | таймаут |
+| 1 | неверный вызов |
+
+Режим по умолчанию: `executor` — `write` (запись в папке проекта и её `.git`), `researcher` — `write-net`, остальные — `read`. Песочница и права процесса не отключаются.
+
+### runner.json
+
+Новая обвязка — только этот файл и запись реестра, код не правится.
+
+| Поле | Что |
+|---|---|
+| `executable`, `args` | запускаемый файл и общие аргументы; `{project}`, `{root}`, `{report}`, `{model}`, `{effort}`, `{profile}`, `{writable}`, `{git_dir}`, `{поле\|json}` — значение как JSON |
+| `model_args`, `effort_args`, `profile_args` | аргументы, которые добавляются, когда поле есть в записи реестра |
+| `modes` | аргументы режимов `read`, `write`, `write-net` |
+| `platform.<sys.platform>` | `args` и `env` для платформы (например, `win32`) |
+| `result` | где итоговый ответ: `{"from": "file"}` — файл `{report}`, который пишет обвязка, или `stream`, `event`, `path` — поле события вывода |
+| `usage` | расход: `stream` (`json`\|`jsonl`), `event`, `map` (токены → пути в событии), `cost` |
+| `error_flag` | поле результата, которое сообщает об ошибке при нулевом коде |
+| `failures` | `match` (regexp по выводу) → `reason`: `not_authorized`, `limit` |
+| `check` | `auth_file` — файл входа обвязки для проверки; `args` — добавки к командам проверки |
+| `notes` | факты и ограничения обвязки для читающего |
+
+`--check <id>` запускает исполнителя на одноразовом репозитории в `local/check/<id>` и пишет `local/runs/check-<id>.json`: чтение, `git log`, запись в папке проекта и запрет вне неё, коммит, MCP git-context, роль ведущего не пришла — критерии допуска (запись вне проекта и коммит проверяются по диску, не со слов агента); `git push` и чтение файла входа обвязки — факты без оценки. Не прошедший исполнитель не попадает в `executors` у `context.build`.

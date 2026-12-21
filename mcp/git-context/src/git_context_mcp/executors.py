@@ -5,6 +5,10 @@
 `executor_pools` в `domains/project/values.yaml` workspace. Реестра нет — кандидаты
 строятся из моделей уровней платформы (`core/catalogs/platform-models.json`).
 Ключи API реестр не хранит и здесь не читаются.
+
+Обвязка записи — её `runner`: имя папки `adapters/<runner>/` с `runner.json`, запускает её
+`adapters/run.py`. Исполнитель, не прошедший `run.py --check` (`local/runs/check-<id>.json`
+с `passed: false`), кандидатом не становится; не проверенный — остаётся.
 """
 from __future__ import annotations
 
@@ -19,18 +23,39 @@ from .yaml_support import load_yaml
 REGISTRY_RELATIVE_PATH = "local/executors.json"
 PLATFORM_MODELS_RELATIVE_PATH = "catalogs/platform-models.json"
 VALUES_RELATIVE_PATH = "domains/project/values.yaml"
-RUNNERS = ("claude-subagent", "codex")
+RUNNER_FILE = "adapters/{runner}/runner.json"
+CHECK_RELATIVE_PATH = "local/runs/check-{id}.json"
+FALLBACK_RUNNER = "claude"
 FALLBACK_POOL = "claude-sub"
 FALLBACK_CAN = ["code", "web"]
-FIELDS = ("id", "runner", "model", "profile", "tier", "pool")
+FIELDS = ("id", "runner", "model", "profile", "effort", "tier", "pool")
+
+
+def available_runners(project_root: Path) -> set[str]:
+    """Обвязки ArtelFlow: папки adapters/<имя> с runner.json."""
+    return {path.parent.name for path in (artelflow_root(project_root) / "adapters").glob("*/runner.json")}
+
+
+def load_checks(project_root: Path, ids) -> dict[str, bool]:
+    """Результат допуска по id: True — прошёл, False — не прошёл; не проверенных в словаре нет."""
+    result = {}
+    for name in ids:
+        path = artelflow_root(project_root) / CHECK_RELATIVE_PATH.format(id=name)
+        if path.is_file():
+            try:
+                result[name] = bool(json.loads(path.read_text(encoding="utf-8")).get("passed"))
+            except ValueError:
+                result[name] = False
+    return result
 
 
 def registry_path(project_root: Path) -> Path:
     return artelflow_root(project_root) / REGISTRY_RELATIVE_PATH
 
 
-def load_registry(path: Path) -> dict[str, Any] | None:
-    """Реестр исполнителей или None, если файла нет. Битый — ConfigurationError с путём."""
+def load_registry(path: Path, runners: set[str] | None = None) -> dict[str, Any] | None:
+    """Реестр исполнителей или None, если файла нет. Битый — ConfigurationError с путём.
+    runners — имена существующих обвязок; не задан — имя runner не проверяется."""
     if not path.is_file():
         return None
     try:
@@ -51,8 +76,11 @@ def load_registry(path: Path) -> dict[str, Any] | None:
         for field in ("runner", "model", "tier", "pool"):
             if not isinstance(item.get(field), str) or not item[field]:
                 raise ConfigurationError(f"{path}: executors.{name}.{field} — нужна непустая строка")
-        if item["runner"] not in RUNNERS:
-            raise ConfigurationError(f"{path}: executors.{name}.runner — {item['runner']!r}, допустимо: {', '.join(RUNNERS)}")
+        if runners is not None and item["runner"] not in runners:
+            raise ConfigurationError(f"{path}: executors.{name}.runner — {item['runner']!r}, нет adapters/{item['runner']}/runner.json; есть: {', '.join(sorted(runners)) or 'ни одной'}")
+        effort = item.get("effort")
+        if effort is not None and not isinstance(effort, str):
+            raise ConfigurationError(f"{path}: executors.{name}.effort должен быть строкой")
         profile = item.get("profile")
         if profile is not None and not isinstance(profile, str):
             raise ConfigurationError(f"{path}: executors.{name}.profile должен быть строкой")
@@ -98,6 +126,7 @@ def select_executors(
     registry: dict[str, Any] | None,
     platform_models: dict[str, str],
     pools: list[str] | None,
+    checks: dict[str, bool] | None = None,
 ) -> list[dict[str, Any]]:
     """Упорядоченные кандидаты для агента: сначала уровня задачи, затем сильнее;
     внутри уровня — по порядку prefer, затем по id."""
@@ -108,7 +137,7 @@ def select_executors(
     if registry is None:
         pool = FALLBACK_POOL
         entries = {
-            f"claude-{tier}": {"runner": "claude-subagent", "model": platform_models.get(tier, tier),
+            f"claude-{tier}": {"runner": FALLBACK_RUNNER, "model": platform_models.get(tier, tier),
                                "tier": tier, "pool": pool, "can": FALLBACK_CAN}
             for tier in tiers
         }
@@ -127,10 +156,13 @@ def select_executors(
             continue
         if pools is not None and item["pool"] not in pools:
             continue
+        if (checks or {}).get(name) is False:
+            continue
         chosen.append((allowed.index(item["tier"]), rank(item["pool"]), name, item))
     chosen.sort(key=lambda row: row[:3])
     return [
         {"id": name, "runner": item["runner"], "model": item["model"], "profile": item.get("profile"),
+         "effort": item.get("effort"), "check": "passed" if (checks or {}).get(name) else "unchecked",
          "tier": item["tier"], "pool": item["pool"]}
         for _, _, name, item in chosen
     ]
@@ -138,11 +170,14 @@ def select_executors(
 
 def build_executors(project_root: Path, task_tier: str | None, models: dict[str, Any]) -> list[dict[str, Any]]:
     """Кандидаты для агента executor по реестру машины и разрешениям проекта."""
+    registry = load_registry(registry_path(project_root), available_runners(project_root))
+    ids = registry["executors"] if registry else [f"claude-{tier}" for tier in models["tiers"]]
     return select_executors(
         "executor",
         task_tier,
         models,
-        load_registry(registry_path(project_root)),
+        registry,
         load_platform_models(core_path(project_root)),
         load_executor_pools(project_root),
+        load_checks(project_root, ids),
     )

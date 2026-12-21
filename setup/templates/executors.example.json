@@ -1,8 +1,8 @@
 {
   "prefer": ["codex-sub", "claude-sub", "api", "local"],
   "executors": {
-    "claude-medium": {"runner": "claude-subagent", "model": "sonnet", "tier": "medium", "pool": "claude-sub", "can": ["code", "web"]},
-    "claude-strong": {"runner": "claude-subagent", "model": "opus", "tier": "strong", "pool": "claude-sub", "can": ["code", "web"]},
-    "codex-medium": {"runner": "codex", "model": "gpt-5-codex", "profile": "default", "tier": "medium", "pool": "codex-sub", "can": ["code"]}
+    "claude-medium": {"runner": "claude", "model": "sonnet", "tier": "medium", "pool": "claude-sub", "can": ["code", "web"]},
+    "claude-strong": {"runner": "claude", "model": "opus", "tier": "strong", "pool": "claude-sub", "can": ["code", "web"]},
+    "codex-medium": {"runner": "codex", "model": "gpt-6.2-sol", "effort": "medium", "tier": "medium", "pool": "codex-sub", "can": ["code"]}
   }
 }

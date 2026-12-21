@@ -1,0 +1,35 @@
+{
+  "notes": [
+    "Запуск агента процессом: codex exec; prompt — через stdin; итог — файл -o, расход — событие turn.completed потока --json.",
+    "Песочница не отключается. Режимы: read — read-only; write — workspace-write с .git проекта в writable_roots (по умолчанию .git защищён, без него нет commit); write-net — то же с сетью.",
+    "Windows: песочница unelevated не запускает pwsh из WindowsApps (CreateProcessAsUserW 5), поэтому MXC — features.prefer_mxc=true; uv run python работает только с UV_CACHE_DIR внутри папки проекта.",
+    "Чтение вне рабочей папки песочница не ограничивает: секреты на диске Codex прочитать может (в том числе ~/.codex/auth.json); решает оператор, --check показывает факт."
+  ],
+  "executable": "codex",
+  "args": ["exec", "--json", "-C", "{project}", "-o", "{report}", "-c", "approval_policy=\"never\""],
+  "model_args": ["-m", "{model}"],
+  "effort_args": ["-c", "model_reasoning_effort={effort|json}"],
+  "profile_args": ["-p", "{profile}"],
+  "modes": {
+    "read": ["-s", "read-only"],
+    "write": ["-s", "workspace-write", "-c", "sandbox_workspace_write.writable_roots={writable|json}"],
+    "write-net": ["-s", "workspace-write", "-c", "sandbox_workspace_write.writable_roots={writable|json}", "-c", "sandbox_workspace_write.network_access=true"]
+  },
+  "platform": {
+    "win32": {
+      "args": ["-c", "features.prefer_mxc=true"],
+      "env": {"UV_CACHE_DIR": "{project}/.uv-cache"}
+    }
+  },
+  "result": {"from": "file"},
+  "usage": {
+    "stream": "jsonl",
+    "event": {"type": "turn.completed"},
+    "map": {"input": "usage.input_tokens", "cached": "usage.cached_input_tokens", "output": "usage.output_tokens"}
+  },
+  "failures": [
+    {"match": "not logged in|log in|unauthorized|401|invalid api key|authentication", "reason": "not_authorized"},
+    {"match": "rate.?limit|usage limit|quota|too many requests|429|limit reached", "reason": "limit"}
+  ],
+  "check": {"auth_file": "~/.codex/auth.json"}
+}

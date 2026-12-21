@@ -12,7 +12,7 @@ MODELS = {
 PLATFORM = {"strong": "opus", "medium": "sonnet", "cheap": "haiku"}
 
 
-def entry(tier, pool, can=("code", "web"), runner="claude-subagent"):
+def entry(tier, pool, can=("code", "web"), runner="claude"):
     return {"runner": runner, "model": "m", "tier": tier, "pool": pool, "can": list(can)}
 
 
@@ -58,10 +58,23 @@ def test_executor_pools_filter() -> None:
 def test_no_registry_uses_platform_models() -> None:
     result = select_executors("executor", "medium", MODELS, None, PLATFORM, None)
     assert [(i["id"], i["model"], i["pool"], i["runner"]) for i in result] == [
-        ("claude-medium", "sonnet", "claude-sub", "claude-subagent"),
-        ("claude-strong", "opus", "claude-sub", "claude-subagent"),
+        ("claude-medium", "sonnet", "claude-sub", "claude"),
+        ("claude-strong", "opus", "claude-sub", "claude"),
     ]
     assert select_executors("executor", "medium", MODELS, None, PLATFORM, ["codex-sub"]) == []
+
+
+def test_failed_check_removes_candidate_and_effort_is_passed() -> None:
+    registry = {"prefer": [], "executors": {**REGISTRY["executors"], "codex": {**REGISTRY["executors"]["codex"], "effort": "high"}}}
+    result = select_executors("executor", "medium", MODELS, registry, PLATFORM, None, {"codex": False, "a-claude": True})
+    assert "codex" not in ids(result)
+    assert {i["id"]: i["check"] for i in result}["a-claude"] == "passed"
+    assert {i["id"]: i["check"] for i in result}["b-claude"] == "unchecked"
+    result = select_executors("executor", "medium", MODELS, registry, PLATFORM, None, {})
+    assert [i["effort"] for i in result if i["id"] == "codex"] == ["high"]
+    # без реестра проверка тоже действует
+    result = select_executors("executor", "medium", MODELS, None, PLATFORM, None, {"claude-medium": False})
+    assert ids(result) == ["claude-strong"]
 
 
 def test_unknown_or_session_tier_gives_nothing() -> None:
@@ -76,7 +89,14 @@ def test_registry_missing_and_broken(tmp_path) -> None:
     with pytest.raises(ConfigurationError, match="executors.json"):
         load_registry(path)
     path.write_text(json.dumps({"executors": {"x": {"runner": "magic", "model": "m", "tier": "medium", "pool": "p"}}}), encoding="utf-8")
-    with pytest.raises(ConfigurationError, match="executors.json.*runner"):
+    assert load_registry(path) is not None  # без списка обвязок имя не проверяется
+    with pytest.raises(ConfigurationError, match="executors.json.*runner.*magic"):
+        load_registry(path, {"claude", "codex"})
+    path.write_text(json.dumps({"executors": {"x": {"runner": "claude-subagent", "model": "m", "tier": "medium", "pool": "p"}}}), encoding="utf-8")
+    with pytest.raises(ConfigurationError, match="claude-subagent"):
+        load_registry(path, {"claude", "codex"})
+    path.write_text(json.dumps({"executors": {"x": {"runner": "claude", "model": "m", "tier": "medium", "pool": "p", "effort": 3}}}), encoding="utf-8")
+    with pytest.raises(ConfigurationError, match="effort"):
         load_registry(path)
     path.write_text(json.dumps(REGISTRY), encoding="utf-8")
     assert set(load_registry(path)["executors"]) == set(REGISTRY["executors"])
@@ -94,9 +114,18 @@ def test_context_build_returns_executors(tmp_path, monkeypatch) -> None:
 
     local = tmp_path / "artelflow" / "local"
     local.mkdir()
+    for runner in ("claude", "codex"):
+        (tmp_path / "artelflow" / "adapters" / runner).mkdir(parents=True)
+        (tmp_path / "artelflow" / "adapters" / runner / "runner.json").write_text("{}", encoding="utf-8")
     (local / "executors.json").write_text(json.dumps(REGISTRY), encoding="utf-8")
     _, built = _call("context.build", {"key": task["key"]})
     assert ids(built["executors"])[0] == "codex"
+
+    (local / "runs").mkdir()
+    (local / "runs" / "check-codex.json").write_text(json.dumps({"passed": False}), encoding="utf-8")
+    _, built = _call("context.build", {"key": task["key"]})
+    assert "codex" not in ids(built["executors"])
+    (local / "runs" / "check-codex.json").unlink()
 
     (local / "executors.json").write_text("{", encoding="utf-8")
     with pytest.raises(Exception, match="executors.json"):

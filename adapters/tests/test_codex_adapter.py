@@ -20,8 +20,9 @@ def test_agents_block_is_added_replaced_and_removed() -> None:
     assert install.merged_agents(install.agents_block(), None) is None
     assert ".artelflow.json" in install.agents_block()
     assert "# Роль: ведущий" in install.agents_block()  # основная сессия — ведущий
-    assert "Модели уровней на этой платформе" in install.agents_block() and "strong — gpt-5.5" in install.agents_block()
-    assert "codex exec -m" in install.agents_block()  # субагентов у Codex нет
+    assert "Модели уровней на этой платформе" in install.agents_block() and "strong — gpt-6.3-astra" in install.agents_block()
+    assert "adapters/run.py" in install.agents_block()  # субагентов у Codex нет
+    assert "ARTELFLOW_AGENT" in install.agents_block()  # процесс-агент не ведущий
     tiers = json.loads((ARTELFLOW / "core" / "catalogs" / "models.json").read_text(encoding="utf-8"))["tiers"]
     assert set(json.loads(install.MODELS.read_text(encoding="utf-8"))) == set(tiers)
 

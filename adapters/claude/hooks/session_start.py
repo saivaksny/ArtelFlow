@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Хук Claude Code SessionStart: называет папки ArtelFlow и workspace, пробелы карты проекта и подаёт core/AGENTS.md с ролью ведущего.
 
+Если задана ARTELFLOW_AGENT, сессию запустил `adapters/run.py` для агента: роль ведущего
+и таблица исполнителей не подаются, агент работает по своему файлу `core/agents/<агент>.md`.
+
 Правила доходят до каждой сессии без копии AGENTS.md в проекте: сборка кладёт файл
 в плагин, обновление приходит с обновлением плагина. Папки берутся из ARTELFLOW_HOME,
 ARTELFLOW_WORKSPACE и указателя `.artelflow.json` проекта (CLAUDE_PROJECT_DIR).
@@ -63,6 +66,17 @@ def models_line() -> str:
     return f"\n\nМодели уровней на этой платформе (уровни ролей и агентов — `core/catalogs/models.json`): {pairs}."
 
 
+def check_status(home: Path, executor_id: str) -> str:
+    """Статус допуска исполнителя из `<ArtelFlow>/local/runs/check-<id>.json`."""
+    path = home / "local" / "runs" / f"check-{executor_id}.json"
+    if not path.is_file():
+        return "не проверен"
+    try:
+        return "прошёл" if json.loads(path.read_text(encoding="utf-8")).get("passed") else "не прошёл"
+    except ValueError:
+        return "не проверен"
+
+
 def executors_table() -> str:
     """Таблица исполнителей реестра машины `<ArtelFlow>/local/executors.json`; без реестра — пусто."""
     home = artelflow_home(Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path.cwd()))
@@ -72,7 +86,7 @@ def executors_table() -> str:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         rows = [
-            f"| {name} | {item['runner']} | {item['model']} | {item['tier']} | {item['pool']} | {', '.join(item.get('can', []))} |"
+            f"| {name} | {item['runner']} | {item['model']} | {item['tier']} | {item['pool']} | {', '.join(item.get('can', []))} | {check_status(home, name)} |"
             for name, item in data["executors"].items()
         ]
     except (ValueError, KeyError, TypeError, AttributeError) as error:
@@ -80,7 +94,7 @@ def executors_table() -> str:
     prefer = ", ".join(data.get("prefer", [])) or "не задан"
     return (
         f"\n\nИсполнители машины (`{path.as_posix()}`), порядок источников оплаты: {prefer}.\n\n"
-        "| id | runner | модель | уровень | pool | умения |\n|---|---|---|---|---|---|\n" + "\n".join(rows)
+        "| id | runner | модель | уровень | pool | умения | проверка |\n|---|---|---|---|---|---|---|\n" + "\n".join(rows)
     )
 
 
@@ -92,11 +106,16 @@ def models_section() -> str:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     text = AGENTS.read_text(encoding="utf-8")
-    lead = LEAD.read_text(encoding="utf-8")
+    agent = os.environ.get("ARTELFLOW_AGENT")
+    if agent:
+        tail = (f"\n\nТебя запустили как агента `{agent}` отдельным процессом (ARTELFLOW_AGENT={agent}): "
+                f"роль ведущего не твоя; работай по `core/agents/{agent}.md` и тексту запроса.")
+    else:
+        lead = LEAD.read_text(encoding="utf-8")
+        tail = f"\n\nТвоя роль (core/roles/lead-agent.md):\n\n{lead}{models_section()}"
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",
-        "additionalContext": f"Папки ArtelFlow этого проекта:\n{places()}\n\nПравила ArtelFlow (core/AGENTS.md):\n\n{text}"
-                             f"\n\nТвоя роль (core/roles/lead-agent.md):\n\n{lead}{models_section()}",
+        "additionalContext": f"Папки ArtelFlow этого проекта:\n{places()}\n\nПравила ArtelFlow (core/AGENTS.md):\n\n{text}{tail}",
     }}, ensure_ascii=False))
     return 0
 
