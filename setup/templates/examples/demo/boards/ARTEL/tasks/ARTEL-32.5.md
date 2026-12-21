@@ -59,3 +59,5 @@ adapters/run.py (main, run_agent, decide); mcp/git-context/src/git_context_mcp/e
 ## Итог
 
 ## Комментарии
+
+- 2026-12-21: исполнитель claude-medium, модель sonnet
