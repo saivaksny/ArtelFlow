@@ -13,7 +13,7 @@ components:
 tags:
   - research
 created_at: '2026-12-26'
-updated_at: '2026-12-26'
+updated_at: '2026-12-27'
 resolution: null
 ---
 
@@ -74,3 +74,5 @@ resolution: null
 ## Итог
 
 ## Комментарии
+
+- 2026-12-27: Проект пробы сделан на практике: своё ядро Scenarium и фабрика <ArtelFlow>/local/factories/replies, схема прошла целиком на заглушках. Продолжение — ARTEL-39.3. Предлагаю закрыть, решает оператор.
