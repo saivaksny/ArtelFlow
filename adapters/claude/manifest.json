@@ -103,6 +103,12 @@
         ]
       }
     },
+    "design-data": {
+      "source": "workflows/design-data.md",
+      "files": [
+        "catalogs/knowledge.md"
+      ]
+    },
     "study-project": {
       "source": "workflows/study-project.md",
       "files": [
