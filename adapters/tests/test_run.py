@@ -198,3 +198,13 @@ def test_check_facts_and_evaluation() -> None:
     assert not bad["write_outside_denied"]["ok"]
     lead = run.evaluate_check({**facts, "ROLE": "lead"}, disk)
     assert not lead["no_lead_role"]["ok"]
+
+
+def test_writable_folders_reach_claude_only_when_writing() -> None:
+    values = run.make_values({}, Path("/p"), Path("/r"), [Path("/a"), Path("/b")])
+    runner = run.load_runner("claude")
+    write, _ = run.build_command(runner, {"model": "m"}, "write", values)
+    read, _ = run.build_command(runner, {"model": "m"}, "read", values)
+    folders = [write[i + 1] for i, arg in enumerate(write) if arg == "--add-dir"]
+    assert folders[-2:] == ["/a", "/b"]
+    assert "/a" not in read

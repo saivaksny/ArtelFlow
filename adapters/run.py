@@ -121,6 +121,9 @@ def build_command(runner: dict, entry: dict, mode: str, values: dict, platform: 
     args += runner.get("effort_args", []) if entry.get("effort") else []
     args += runner.get("profile_args", []) if entry.get("profile") else []
     args += extra_args or []
+    # Папки --writable по одной: `writable_args` повторяется на каждую, {folder} — её путь.
+    for folder in values.get("folders", []) if mode != "read" else []:
+        args += [arg.replace("{folder}", folder) for arg in runner.get("writable_args", [])]
     args += runner["modes"][mode]
     args += extra.get("args", [])
     env = {**runner.get("env", {}), **extra.get("env", {})}
@@ -133,6 +136,7 @@ def make_values(entry: dict, project: Path, report: Path, writable: list[Path]) 
     return {
         "model": entry.get("model", ""), "effort": entry.get("effort", ""), "profile": entry.get("profile", ""),
         "project": project.as_posix(), "root": ROOT.as_posix(), "report": str(report),
+        "folders": [p.as_posix() for p in writable],
         "writable": roots, "git_dir": (project / ".git").as_posix(),
     }
 

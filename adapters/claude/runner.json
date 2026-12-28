@@ -20,6 +20,7 @@
     "--model",
     "{model}"
   ],
+  "writable_args": ["--add-dir", "{folder}"],
   "effort_args": [
     "--effort",
     "{effort}"

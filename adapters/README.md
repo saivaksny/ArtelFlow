@@ -55,6 +55,7 @@ python adapters/run.py --check <id>
 | Поле | Что |
 |---|---|
 | `executable`, `args` | запускаемый файл и общие аргументы; `{project}`, `{root}`, `{report}`, `{model}`, `{effort}`, `{profile}`, `{writable}`, `{git_dir}`, `{поле\|json}` — значение как JSON |
+| `writable_args` | аргументы на каждую папку `--writable` в режимах записи; `{folder}` — её путь |
 | `model_args`, `effort_args`, `profile_args` | аргументы, которые добавляются, когда поле есть в записи реестра |
 | `modes` | аргументы режимов `read`, `write`, `write-net` |
 | `platform.<sys.platform>` | `args` и `env` для платформы (например, `win32`) |
