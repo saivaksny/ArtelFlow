@@ -304,7 +304,7 @@ def run_agent(agent: str, entry: dict, key: str | None, input_file: Path | None,
     """Один запуск. Возвращает итоги: code, reason, report (путь), report_text, usage, duration."""
     runner = load_runner(entry["runner"])
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    name = f"{stamp}-{agent}-{label or key or 'input'}"
+    name = f"{stamp}-{agent}-{label or key or (input_file.stem if input_file else 'input')}"
     runs_dir().mkdir(parents=True, exist_ok=True)
     report = runs_dir() / f"{name}.md"
     values = make_values(entry, project, report, writable)
