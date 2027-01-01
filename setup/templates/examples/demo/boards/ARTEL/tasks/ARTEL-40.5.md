@@ -2,7 +2,7 @@
 key: ARTEL-40.5
 board: ARTEL
 title: 'Ядро: entities.yaml и таблицы фабрики'
-status: in_progress
+status: closed
 priority: normal
 sprint: null
 assignee: null
@@ -13,8 +13,8 @@ components:
   - Ядро
 tags: []
 created_at: '2026-12-28'
-updated_at: '2026-12-28'
-resolution: null
+updated_at: '2027-01-01'
+resolution: done
 ---
 
 ## Связи

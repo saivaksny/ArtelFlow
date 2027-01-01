@@ -2,7 +2,7 @@
 key: ARTEL-40.13
 board: ARTEL
 title: Правки движка по итоговому ревью
-status: in_progress
+status: closed
 priority: high
 sprint: null
 assignee: null
@@ -13,8 +13,8 @@ components:
   - Ядро
 tags: []
 created_at: '2026-12-29'
-updated_at: '2026-12-29'
-resolution: null
+updated_at: '2027-01-01'
+resolution: done
 ---
 
 ## Связи

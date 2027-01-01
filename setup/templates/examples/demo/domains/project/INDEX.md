@@ -20,7 +20,10 @@ ArtelFlow — правила и инструменты для команды, г
 
 ## Код
 
-Один репозиторий — ArtelFlow. Тесты: `uv run pytest` в `mcp/git-context`, `pytest adapters/tests setup/tests`.
+- ArtelFlow — флоу, этот репозиторий, открытый. Тесты: `uv run pytest` в `mcp/git-context`, `pytest adapters/tests setup/tests`.
+- Scenarium — ядро, которое ведёт агентов по графу контрактов; отдельный частный репозиторий. Тесты: `uv run pytest`. Определения — его `docs/concepts.md`.
+
+Доска ARTEL ведёт оба. Фабрики на Scenarium ведут доски своих проектов. — решение оператора, 2027-01-01
 
 ## Как код доходит до пользователей
 
